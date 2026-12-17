@@ -34,13 +34,21 @@ export const AuthProvider = ({ children }) => {
     verifyToken();
   }, []);
 
+  const syncSession = (nextToken, nextAdmin) => {
+    if (nextToken) {
+      setAuthToken(nextToken);
+      setTokenState(nextToken);
+    }
+    if (nextAdmin) {
+      setAdmin(nextAdmin);
+    }
+  };
+
   const login = async (email, password) => {
     try {
       const res = await api.post('/auth/login', { email, password });
       if (res.success && res.token) {
-        setAuthToken(res.token);
-        setTokenState(res.token);
-        setAdmin(res.admin);
+        syncSession(res.token, res.admin);
         return { success: true };
       }
       return { success: false, message: res.message || 'Login failed' };
@@ -56,12 +64,23 @@ export const AuthProvider = ({ children }) => {
   };
 
   const changePassword = async (currentPassword, newPassword) => {
-    try {
-      const res = await api.put('/auth/change-password', { currentPassword, newPassword });
-      return res;
-    } catch (err) {
-      throw err;
+    const res = await api.put('/auth/change-password', { currentPassword, newPassword });
+    if (res.success && (res.token || res.admin)) {
+      syncSession(res.token, res.admin);
     }
+    return res;
+  };
+
+  const requestEmailChangeOtp = async (newEmail, currentPassword) => {
+    return api.post('/auth/change-email/request-otp', { newEmail, currentPassword });
+  };
+
+  const verifyEmailChangeOtp = async (newEmail, otp) => {
+    const res = await api.post('/auth/change-email/verify-otp', { newEmail, otp });
+    if (res.success && (res.token || res.admin)) {
+      syncSession(res.token, res.admin);
+    }
+    return res;
   };
 
   return (
@@ -73,7 +92,9 @@ export const AuthProvider = ({ children }) => {
         loading,
         login,
         logout,
-        changePassword
+        changePassword,
+        requestEmailChangeOtp,
+        verifyEmailChangeOtp
       }}
     >
       {children}

@@ -56,6 +56,7 @@ const decodeAdminFromReq = async (req) => {
     if (!decoded || !decoded.id) return null;
     const admin = await Admin.findById(decoded.id).select('-password');
     if (!admin || !admin.isActive) return null;
+    if ((decoded.tokenVersion ?? 0) !== (admin.tokenVersion ?? 0)) return null;
     return admin;
   } catch (err) {
     return null;
@@ -80,6 +81,10 @@ const protectAdmin = async (req, res, next) => {
 
       if (!admin.isActive) {
         return res.status(403).json({ success: false, message: 'Admin account is deactivated' });
+      }
+
+      if ((decoded.tokenVersion ?? 0) !== (admin.tokenVersion ?? 0)) {
+        return res.status(401).json({ success: false, message: 'Session expired. Please sign in again.' });
       }
 
       req.admin = admin;

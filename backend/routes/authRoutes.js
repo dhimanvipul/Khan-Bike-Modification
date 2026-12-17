@@ -1,100 +1,53 @@
 const express = require('express');
 const router = express.Router();
-const jwt = require('jsonwebtoken');
-const Admin = require('../models/Admin');
 const { protectAdmin } = require('../middleware/auth');
-const { loginLimiter } = require('../middleware/rateLimiter');
-
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'kbm_secure_jwt_secret_token_key_2026_super_bike', {
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d'
-  });
-};
+const {
+  loginLimiter,
+  emailOtpRequestLimiter,
+  forgotOtpRequestLimiter,
+  otpVerifyLimiter
+} = require('../middleware/rateLimiter');
+const {
+  loginAdmin,
+  getCurrentAdmin,
+  changePassword,
+  requestEmailChangeOtp,
+  verifyEmailChangeOtp,
+  requestForgotPasswordOtp,
+  verifyForgotPasswordOtp,
+  resetForgotPassword
+} = require('../controllers/authController');
 
 // @route   POST /api/auth/login
 // @desc    Admin login
-router.post('/login', loginLimiter, async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Please provide email and password' });
-    }
-
-    const admin = await Admin.findOne({ email: email.toLowerCase().trim() }).select('+password');
-
-    if (!admin) {
-      return res.status(401).json({ success: false, message: 'Invalid admin credentials' });
-    }
-
-    if (!admin.isActive) {
-      return res.status(403).json({ success: false, message: 'Admin account has been deactivated' });
-    }
-
-    const isMatch = await admin.matchPassword(password);
-    if (!isMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid admin credentials' });
-    }
-
-    admin.lastLogin = new Date();
-    await admin.save();
-
-    const token = generateToken(admin._id);
-
-    return res.json({
-      success: true,
-      token,
-      admin: {
-        id: admin._id,
-        name: admin.name,
-        email: admin.email,
-        role: admin.role
-      }
-    });
-  } catch (error) {
-    console.error('[Admin Login Error]:', error);
-    return res.status(500).json({ success: false, message: 'Internal server error during login' });
-  }
-});
+router.post('/login', loginLimiter, loginAdmin);
 
 // @route   GET /api/auth/me
 // @desc    Get current admin profile
-router.get('/me', protectAdmin, async (req, res) => {
-  res.json({
-    success: true,
-    admin: req.admin
-  });
-});
+router.get('/me', protectAdmin, getCurrentAdmin);
 
 // @route   PUT /api/auth/change-password
-// @desc    Update admin password
-router.put('/change-password', protectAdmin, async (req, res) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
+// @desc    Update admin password & invalidate prior tokens
+router.put('/change-password', protectAdmin, changePassword);
 
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ success: false, message: 'Please provide current and new password' });
-    }
+// @route   POST /api/auth/change-email/request-otp
+// @desc    Send 6-digit OTP to new admin email after password confirmation
+router.post('/change-email/request-otp', protectAdmin, emailOtpRequestLimiter, requestEmailChangeOtp);
 
-    if (newPassword.length < 6) {
-      return res.status(400).json({ success: false, message: 'New password must be at least 6 characters' });
-    }
+// @route   POST /api/auth/change-email/verify-otp
+// @desc    Verify OTP and update registered admin email
+router.post('/change-email/verify-otp', protectAdmin, otpVerifyLimiter, verifyEmailChangeOtp);
 
-    const admin = await Admin.findById(req.admin._id).select('+password');
-    const isMatch = await admin.matchPassword(currentPassword);
+// @route   POST /api/auth/forgot-password/request-otp
+// @desc    Send 6-digit recovery OTP to registered admin email
+router.post('/forgot-password/request-otp', forgotOtpRequestLimiter, requestForgotPasswordOtp);
 
-    if (!isMatch) {
-      return res.status(400).json({ success: false, message: 'Current password does not match' });
-    }
+// @route   POST /api/auth/forgot-password/verify-otp
+// @desc    Verify recovery OTP and issue single-use reset verification token
+router.post('/forgot-password/verify-otp', otpVerifyLimiter, verifyForgotPasswordOtp);
 
-    admin.password = newPassword;
-    await admin.save();
-
-    return res.json({ success: true, message: 'Password updated successfully' });
-  } catch (error) {
-    console.error('[Change Password Error]:', error);
-    return res.status(500).json({ success: false, message: 'Could not update password' });
-  }
-});
+// @route   POST /api/auth/forgot-password/reset
+// @desc    Reset admin password using single-use verified token
+router.post('/forgot-password/reset', otpVerifyLimiter, resetForgotPassword);
 
 module.exports = router;
