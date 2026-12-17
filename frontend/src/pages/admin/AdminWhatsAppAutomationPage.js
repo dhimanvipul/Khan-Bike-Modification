@@ -14,7 +14,7 @@ import {
   WifiOff,
   Phone
 } from 'lucide-react';
-import api, { getAuthToken } from '../../services/api';
+import api, { getAuthToken, buildApiUrl } from '../../services/api';
 
 const DEFAULT_REPLY_TEMPLATE = `Hello! Thank you for contacting KBM.
 
@@ -150,7 +150,7 @@ const AdminWhatsAppAutomationPage = () => {
     setQrProgress(0);
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/whatsapp/automation/qr');
+    xhr.open('POST', buildApiUrl('/whatsapp/automation/qr'));
     const token = getAuthToken();
     if (token) {
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);

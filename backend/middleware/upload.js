@@ -1,14 +1,18 @@
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
-// Ensure local uploads directory exists
-const uploadDir = path.join(__dirname, '../uploads');
+// Use writable temp storage on Vercel serverless; local uploads folder otherwise
+const uploadDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'kbm-uploads')
+  : path.join(__dirname, '../uploads');
+
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-// Multer disk storage for local fallback
+// Multer disk storage for local fallback / temporary upload staging
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     cb(null, uploadDir);

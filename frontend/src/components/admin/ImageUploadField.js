@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { Upload, RefreshCw, Trash2, AlertCircle, Image as ImageIcon, CheckCircle2 } from 'lucide-react';
-import { getAuthToken } from '../../services/api';
+import { getAuthToken, buildApiUrl } from '../../services/api';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
@@ -21,7 +21,7 @@ export const uploadAdminImageWithProgress = (file, onProgress) => {
     }
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/upload');
+    xhr.open('POST', buildApiUrl('/upload'));
 
     const token = getAuthToken();
     if (token) {
