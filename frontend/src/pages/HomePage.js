@@ -883,9 +883,9 @@ const HomePage = () => {
         }}
       >
         <div className="container">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '48px', alignItems: 'center' }}>
+          <div className="kbm-steel-grid">
             {/* Left Column: Steel Claims & Guarantee Details */}
-            <div>
+            <div style={{ minWidth: 0, maxWidth: '100%' }}>
               <div
                 style={{
                   display: 'inline-flex',
@@ -943,16 +943,16 @@ const HomePage = () => {
               </div>
 
               {/* 4 Feature Points */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px', marginBottom: '32px' }}>
+              <div className="kbm-two-col-auto" style={{ marginBottom: '32px' }}>
                 {(steelGuarantee.features || [
                   'High Nickel-Chromium 304 Alloy',
                   'Zero-Flake Mirror Polish Finish',
                   'Heavy Wall-Thickness Tubes & Plates',
                   'Direct Workshop Fitting Guarantee'
                 ]).map((feat, i) => (
-                  <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <CheckCircle size={16} color="#E87524" />
-                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#202124' }}>
+                  <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', minWidth: 0 }}>
+                    <CheckCircle size={16} color="#E87524" style={{ flexShrink: 0, marginTop: '2px' }} />
+                    <span style={{ fontSize: '0.88rem', fontWeight: 700, color: '#202124', overflowWrap: 'break-word' }}>
                       {feat}
                     </span>
                   </div>
@@ -976,16 +976,8 @@ const HomePage = () => {
             </div>
 
             {/* Right Column: Visual Presentation */}
-            <div
-              style={{
-                backgroundColor: '#F9FAFB',
-                border: '1px solid #E5E7EB',
-                borderRadius: '16px',
-                padding: '32px',
-                boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
-              }}
-            >
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '20px' }}>
+            <div className="kbm-steel-card">
+              <div className="kbm-two-col-auto" style={{ gap: '16px', marginBottom: '20px' }}>
                 <div style={{ background: '#FFFFFF', padding: '20px', borderRadius: '12px', border: '1px solid #E5E7EB', textAlign: 'center' }}>
                   <div style={{ fontSize: '2rem', fontWeight: 900, color: '#E87524', fontFamily: 'var(--font-heading)' }}>
                     304
@@ -1294,21 +1286,9 @@ const HomePage = () => {
           ========================================================================= */}
       <section style={{ padding: '70px 0', backgroundColor: '#FFFFFF', borderTop: '1px solid #E5E7EB' }}>
         <div className="container">
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-              gap: '32px',
-              alignItems: 'center',
-              backgroundColor: '#0A0B0E',
-              borderRadius: '18px',
-              padding: 'clamp(24px, 4vw, 40px)',
-              border: '1px solid rgba(245, 166, 35, 0.3)',
-              boxShadow: '0 12px 32px rgba(10, 11, 14, 0.14)'
-            }}
-          >
+          <div className="kbm-home-location-card">
             {/* Left: Business Location Info & Actions */}
-            <div>
+            <div style={{ minWidth: 0, maxWidth: '100%' }}>
               <div
                 style={{
                   display: 'inline-flex',
@@ -1403,21 +1383,13 @@ const HomePage = () => {
             </div>
 
             {/* Right: Small Interactive Map Preview */}
-            <div
-              style={{
-                height: '280px',
-                borderRadius: '12px',
-                overflow: 'hidden',
-                border: '1px solid rgba(245, 166, 35, 0.35)',
-                backgroundColor: '#1E293B'
-              }}
-            >
+            <div className="kbm-home-location-map">
               <iframe
                 title="Khan Bike Modification Location Preview"
                 src={mapPreviewSrc}
                 width="100%"
                 height="100%"
-                style={{ border: 0, display: 'block' }}
+                style={{ border: 0, display: 'block', width: '100%', height: '100%' }}
                 allowFullScreen=""
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"

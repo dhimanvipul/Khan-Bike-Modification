@@ -75,32 +75,10 @@ const ContactPage = () => {
         </div>
 
         {/* 1. Immediate Full-Width Interactive Google Map Section (Above the Fold) */}
-        <div
-          className="card"
-          style={{
-            padding: 0,
-            overflow: 'hidden',
-            borderRadius: '14px',
-            border: '1px solid rgba(245, 166, 35, 0.35)',
-            boxShadow: '0 8px 28px rgba(10, 11, 14, 0.1)',
-            marginBottom: '44px',
-            backgroundColor: '#0A0B0E'
-          }}
-        >
+        <div className="card kbm-contact-map-card">
           {/* Black & Gold Map Action Header Bar */}
-          <div
-            style={{
-              backgroundColor: '#0A0B0E',
-              padding: '14px 22px',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '12px',
-              borderBottom: '1px solid rgba(245, 166, 35, 0.25)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div className="kbm-contact-map-header">
+            <div className="kbm-contact-map-title-wrap">
               <div
                 style={{
                   width: '36px',
@@ -116,17 +94,17 @@ const ContactPage = () => {
               >
                 <MapPin size={18} color="#F5A623" />
               </div>
-              <div>
-                <div style={{ color: '#FFFFFF', fontWeight: 800, fontSize: '1rem', fontFamily: 'var(--font-heading)', letterSpacing: '0.3px' }}>
+              <div style={{ minWidth: 0, overflowWrap: 'break-word' }}>
+                <div style={{ color: '#FFFFFF', fontWeight: 800, fontSize: 'clamp(0.92rem, 2.5vw, 1rem)', fontFamily: 'var(--font-heading)', letterSpacing: '0.3px', lineHeight: 1.3 }}>
                   Khan Bike Modification — Workshop Location
                 </div>
-                <div style={{ color: '#94A3B8', fontSize: '0.8rem' }}>
+                <div style={{ color: '#94A3B8', fontSize: '0.8rem', lineHeight: 1.4 }}>
                   Interactive Google Map • Pin at 29.2343° N, 77.0146° E
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+            <div className="kbm-contact-map-actions">
               <a
                 href={exactGoogleMapsLink}
                 target="_blank"
@@ -142,6 +120,7 @@ const ContactPage = () => {
                   fontSize: '0.84rem',
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: '6px'
                 }}
               >
@@ -162,6 +141,7 @@ const ContactPage = () => {
                   fontSize: '0.88rem',
                   display: 'inline-flex',
                   alignItems: 'center',
+                  justifyContent: 'center',
                   gap: '7px',
                   boxShadow: '0 4px 14px rgba(232, 117, 36, 0.35)'
                 }}
@@ -171,14 +151,14 @@ const ContactPage = () => {
             </div>
           </div>
 
-          {/* Interactive Map Frame (430px Desktop / 320px Mobile) */}
-          <div className="kbm-contact-map-wrapper" style={{ width: '100%', backgroundColor: '#E5E7EB' }}>
+          {/* Interactive Map Frame (430px Desktop / 320px Tablet / 290px Mobile) */}
+          <div className="kbm-contact-map-wrapper">
             <iframe
               title="Khan Bike Modification Workshop Exact Location"
               src={mapSrc}
               width="100%"
               height="100%"
-              style={{ border: 0, display: 'block' }}
+              style={{ border: 0, display: 'block', width: '100%', height: '100%' }}
               allowFullScreen=""
               loading="eager"
               referrerPolicy="no-referrer-when-downgrade"
@@ -187,9 +167,9 @@ const ContactPage = () => {
         </div>
 
         {/* Contact Grid: Form & Info */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '48px', marginBottom: '60px' }}>
+        <div className="kbm-contact-grid">
           {/* Left Column: Contact Form */}
-          <div className="card" style={{ padding: '36px', backgroundColor: '#FFFFFF', borderRadius: '14px' }}>
+          <div className="card kbm-contact-form-card">
             <h3 style={{ fontSize: '1.4rem', marginBottom: '8px', color: '#202124', fontWeight: 700 }}>Send Us a Message</h3>
             <p style={{ color: '#6B7280', fontSize: '0.9rem', marginBottom: '24px' }}>
               Fill in your details and bike information. Our modification team will reply promptly.
@@ -222,7 +202,7 @@ const ContactPage = () => {
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div className="kbm-form-two-col">
                 <div className="form-group">
                   <label className="form-label">Mobile Number *</label>
                   <input
@@ -246,15 +226,27 @@ const ContactPage = () => {
                 </div>
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Your Motorcycle Brand & Model</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Royal Enfield Hunter 350 / Yamaha R15 V4"
-                  value={formData.bikeModel}
-                  onChange={(e) => setFormData({ ...formData, bikeModel: e.target.value })}
-                  className="form-input"
-                />
+              <div className="kbm-form-two-col">
+                <div className="form-group">
+                  <label className="form-label">Bike Brand &amp; Model</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Royal Enfield Bullet / Splendor"
+                    value={formData.bikeModel}
+                    onChange={(e) => setFormData({ ...formData, bikeModel: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Subject</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Exhaust, Crash Guard, Custom Fitment"
+                    value={formData.subject}
+                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
               </div>
 
               <div className="form-group">
@@ -281,24 +273,24 @@ const ContactPage = () => {
           </div>
 
           {/* Right Column: Workshop Info & Direct WhatsApp */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', minWidth: 0, maxWidth: '100%' }}>
             {/* Quick Contact Card */}
             <div className="card" style={{ backgroundColor: '#FFFFFF', borderRadius: '14px' }}>
               <h3 style={{ fontSize: '1.25rem', marginBottom: '20px', color: '#202124', fontWeight: 700 }}>Workshop Details</h3>
               <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '18px' }}>
-                <li style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+                <li style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', minWidth: 0 }}>
                   <MapPin size={22} color="var(--accent-orange)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div>
+                  <div style={{ minWidth: 0, overflowWrap: 'break-word' }}>
                     <strong style={{ color: '#202124', display: 'block', marginBottom: '2px' }}>Workshop Address</strong>
-                    <span style={{ color: '#6B7280', fontSize: '0.9rem' }}>
+                    <span style={{ color: '#6B7280', fontSize: '0.9rem', overflowWrap: 'break-word' }}>
                       {contact.address || 'Khan Bike Modification Workshop, Main Market Road, Near City Center, India'}
                     </span>
                   </div>
                 </li>
 
-                <li style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+                <li style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', minWidth: 0 }}>
                   <Phone size={20} color="var(--accent-orange)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div>
+                  <div style={{ minWidth: 0, overflowWrap: 'break-word' }}>
                     <strong style={{ color: '#202124', display: 'block', marginBottom: '2px' }}>Phone Support</strong>
                     <span style={{ color: '#6B7280', fontSize: '0.9rem' }}>
                       {contact.phone || '+91 98765 43210'}
@@ -306,9 +298,9 @@ const ContactPage = () => {
                   </div>
                 </li>
 
-                <li style={{ display: 'flex', gap: '14px', alignItems: 'flex-start' }}>
+                <li style={{ display: 'flex', gap: '14px', alignItems: 'flex-start', minWidth: 0 }}>
                   <Clock size={20} color="var(--accent-orange)" style={{ flexShrink: 0, marginTop: '2px' }} />
-                  <div>
+                  <div style={{ minWidth: 0, overflowWrap: 'break-word' }}>
                     <strong style={{ color: '#202124', display: 'block', marginBottom: '2px' }}>Workshop Hours</strong>
                     <span style={{ color: '#6B7280', fontSize: '0.9rem', display: 'block' }}>
                       Weekdays: {businessHours.weekdays || '10:00 AM - 08:30 PM'}
@@ -353,17 +345,6 @@ const ContactPage = () => {
       </div>
 
       <WhatsAppButton />
-
-      <style>{`
-        .kbm-contact-map-wrapper {
-          height: 430px;
-        }
-        @media (max-width: 768px) {
-          .kbm-contact-map-wrapper {
-            height: 320px;
-          }
-        }
-      `}</style>
     </div>
   );
 };

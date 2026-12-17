@@ -14,7 +14,7 @@ const AboutPage = () => {
         {/* Header */}
         <div style={{ maxWidth: '850px', marginBottom: '48px' }}>
           <span className="section-badge">Master Customizers</span>
-          <h1 style={{ fontSize: '2.8rem', fontWeight: 800, color: '#202124', marginBottom: '16px' }}>
+          <h1 style={{ fontSize: 'clamp(1.75rem, 5vw, 2.8rem)', fontWeight: 800, color: '#202124', marginBottom: '16px', lineHeight: 1.15, overflowWrap: 'break-word' }}>
             {about.title || 'About Khan Bike Modification'}
           </h1>
           <p style={{ color: '#4B5563', fontSize: '1.15rem', lineHeight: 1.65 }}>
@@ -24,7 +24,7 @@ const AboutPage = () => {
         </div>
 
         {/* Experience & Highlights Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px', marginBottom: '50px' }}>
+        <div className="kbm-about-cards-grid">
           <div className="card" style={{ borderLeft: '4px solid var(--accent-orange)', backgroundColor: '#FFFFFF', borderRadius: '12px' }}>
             <Award size={32} color="var(--accent-orange)" style={{ marginBottom: '12px' }} />
             <h3 style={{ marginBottom: '8px', color: '#202124', fontWeight: 700 }}>{about.experienceYears || '8+ Years Crafting Custom Rides'}</h3>
@@ -51,10 +51,10 @@ const AboutPage = () => {
         </div>
 
         {/* Workshop Philosophy & Details */}
-        <div className="card" style={{ padding: '40px', marginBottom: '50px', backgroundColor: '#FFFFFF', borderRadius: '14px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '40px', alignItems: 'center' }}>
-            <div>
-              <h2 style={{ fontSize: '1.8rem', marginBottom: '16px', color: '#202124', fontWeight: 800 }}>Our Workshop Equipment & Philosophy</h2>
+        <div className="card kbm-about-card">
+          <div className="kbm-about-grid">
+            <div style={{ minWidth: 0, maxWidth: '100%' }}>
+              <h2 style={{ fontSize: 'clamp(1.35rem, 4vw, 1.8rem)', marginBottom: '16px', color: '#202124', fontWeight: 800, lineHeight: 1.25, overflowWrap: 'break-word' }}>Our Workshop Equipment & Philosophy</h2>
               <p style={{ color: '#4B5563', fontSize: '1rem', lineHeight: 1.7, marginBottom: '24px' }}>
                 {about.workshopDescription ||
                   'Equipped with specialized motorcycle tools, diagnostic gear, and genuine wiring harnesses to ensure safe and clean installations.'}
@@ -70,25 +70,16 @@ const AboutPage = () => {
                     'Experienced technicians specializing in performance styling'
                   ]
                 ).map((hl, i) => (
-                  <li key={i} style={{ display: 'flex', alignItems: 'center', gap: '10px', color: '#4B5563', fontSize: '0.95rem' }}>
-                    <CheckCircle size={18} color="var(--accent-orange)" />
-                    <span>{hl}</span>
+                  <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', color: '#4B5563', fontSize: '0.95rem', lineHeight: 1.5, minWidth: 0 }}>
+                    <CheckCircle size={18} color="var(--accent-orange)" style={{ flexShrink: 0, marginTop: '3px' }} />
+                    <span style={{ overflowWrap: 'break-word', wordBreak: 'break-word', minWidth: 0 }}>{hl}</span>
                   </li>
                 ))}
               </ul>
             </div>
 
             {/* Workshop Image Preview */}
-            <div
-              style={{
-                borderRadius: '12px',
-                overflow: 'hidden',
-                height: 'clamp(240px, 38vw, 360px)',
-                backgroundColor: '#111111',
-                border: '1px solid rgba(232, 117, 36, 0.25)',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.08)'
-              }}
-            >
+            <div className="kbm-about-media">
               <img
                 src={
                   about.images && about.images.length > 0 && !about.images[0].includes('image-unavailable')
