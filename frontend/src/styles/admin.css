@@ -1,0 +1,422 @@
+/* Shared Responsive Admin Portal Styles (Mobile-first 360px -> Desktop) */
+
+.kbm-admin-root {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  background-color: #f7f8fa;
+}
+
+.kbm-admin-page {
+  width: 100%;
+  max-width: 1180px;
+  min-width: 0;
+  margin: 0 auto;
+}
+
+/* Header */
+.kbm-admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.kbm-admin-header-text {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.kbm-admin-title {
+  font-size: clamp(1.38rem, 2.5vw, 1.85rem);
+  font-weight: 800;
+  color: #111827;
+  margin: 0 0 4px;
+  line-height: 1.2;
+}
+
+.kbm-admin-subtitle {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.kbm-admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Filter & Search Box */
+.kbm-filter-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 18px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+}
+
+.kbm-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kbm-search-box {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.kbm-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7280;
+  pointer-events: none;
+}
+
+.kbm-search-input {
+  width: 100%;
+  height: 42px;
+  padding-left: 38px !important;
+  padding-right: 34px !important;
+  border-radius: 9px !important;
+  box-sizing: border-box;
+}
+
+.kbm-filter-select {
+  height: 42px;
+  border-radius: 9px !important;
+  min-width: 165px;
+}
+
+.kbm-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.kbm-pill-btn {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  color: #374151;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.kbm-pill-btn:hover {
+  border-color: #f5a623;
+  color: #111827;
+}
+
+.kbm-pill-btn.active {
+  background: #0a0b0e;
+  color: #f5a623;
+  border-color: #0a0b0e;
+  font-weight: 700;
+}
+
+/* Row / Item Cards (Replaces oversized tables across Admin Portal) */
+.kbm-list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.kbm-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 15px 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.kbm-row-card:hover {
+  border-color: rgba(245, 166, 35, 0.7);
+  box-shadow: 0 4px 12px rgba(10, 11, 14, 0.05);
+}
+
+.kbm-row-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.kbm-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.kbm-empty-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 44px 18px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.94rem;
+}
+
+/* Alerts */
+.kbm-alert-success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  padding: 12px 15px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.kbm-alert-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 12px 15px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* Clean Modals */
+.kbm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(10, 11, 14, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1200;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+.kbm-modal-panel {
+  width: 100%;
+  max-width: 720px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-top: 4px solid #f5a623;
+  border-radius: 14px;
+  padding: 24px;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.22);
+  color: #111827;
+  box-sizing: border-box;
+}
+
+.kbm-modal-panel.sm {
+  max-width: 500px;
+}
+
+.kbm-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.kbm-modal-close {
+  background: #f3f4f6;
+  border: none;
+  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #374151;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.kbm-modal-close:hover {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.kbm-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+
+.kbm-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.kbm-info-box {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 13px 14px;
+}
+
+/* Primary KBM Black & Gold CTA helper */
+.kbm-gold-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: linear-gradient(135deg, #f5a623 0%, #e87524 100%);
+  color: #0a0b0e;
+  border: none;
+  font-weight: 800;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+
+.kbm-gold-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Mobile Responsive Overrides (360px, 375px, 390px, 430px, up to 768px) */
+@media (max-width: 768px) {
+  .kbm-row-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .kbm-row-actions {
+    width: 100%;
+    padding-top: 10px;
+    border-top: 1px solid #f3f4f6;
+  }
+
+  .kbm-row-actions > .btn,
+  .kbm-row-actions > a.btn {
+    flex: 1 1 auto;
+    min-height: 40px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .kbm-admin-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .kbm-admin-header-actions {
+    width: 100%;
+  }
+
+  .kbm-admin-header-actions > .btn,
+  .kbm-admin-header-actions > a.btn,
+  .kbm-admin-header-actions > button {
+    flex: 1 1 140px;
+    min-height: 42px;
+    justify-content: center;
+  }
+
+  .kbm-filter-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .kbm-search-box {
+    width: 100%;
+    flex: none;
+  }
+
+  .kbm-filter-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .kbm-pills-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+
+  .kbm-pills-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .kbm-modal-backdrop {
+    padding: 10px;
+    align-items: flex-end;
+  }
+
+  .kbm-modal-panel {
+    padding: 18px 15px;
+    border-radius: 14px;
+    max-height: 90vh;
+  }
+
+  .kbm-modal-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kbm-modal-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .kbm-modal-footer > .btn,
+  .kbm-modal-footer > button {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
+}
