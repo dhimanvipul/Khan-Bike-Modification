@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Phone, MapPin, Clock, ShieldCheck, Mail, MessageCircle, ExternalLink } from 'lucide-react';
 import { useSite } from '../../context/SiteContext';
+import { resolveGoogleMapsLinks } from '../../utils/mapUtils';
 
 const InstagramIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -31,10 +32,20 @@ const Footer = () => {
   const contact = siteContent?.contact || {};
   const businessHours = siteContent?.businessHours || {};
   const socialLinks = siteContent?.socialLinks || {};
-  const googleMapsUrl =
-    contact.googleMapsUrl && contact.googleMapsUrl !== 'https://maps.google.com'
-      ? contact.googleMapsUrl
-      : 'https://maps.app.goo.gl/hyZHp9JRRnLN1kKk9';
+  const { googleMapsLink: googleMapsUrl } = resolveGoogleMapsLinks(contact);
+
+  const instagramUrl = (socialLinks.instagram || '').trim();
+  const facebookUrl = (socialLinks.facebook || '').trim();
+  const youtubeUrl = (socialLinks.youtube || '').trim();
+  const whatsappSocialUrl =
+    (socialLinks.whatsapp || '').trim() ||
+    (whatsappNumber ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappDefaultMessage)}` : '');
+
+  const showInstagram = socialLinks.showInstagram !== false && Boolean(instagramUrl);
+  const showFacebook = socialLinks.showFacebook !== false && Boolean(facebookUrl);
+  const showYoutube = socialLinks.showYoutube !== false && Boolean(youtubeUrl);
+  const showWhatsApp = socialLinks.showWhatsApp !== false && Boolean(whatsappSocialUrl);
+  const hasVisibleSocials = showInstagram || showFacebook || showYoutube || showWhatsApp;
 
   // Strictly the 6 Supported Motorcycles + Additional Accessories (Phase 1, Phase 15)
   const bikeCategories = [
@@ -87,28 +98,30 @@ const Footer = () => {
             <p style={{ color: '#9CA3AF', fontSize: '0.9rem', marginBottom: '20px', lineHeight: '1.6' }}>
               Premier 304-grade stainless steel bike accessories showroom and custom modification studio. Professional fitting, lifetime rusting guarantee, and free fitting available on all accessories.
             </p>
-            <div style={{ display: 'flex', gap: '14px', alignItems: 'center' }}>
-              {socialLinks.instagram && (
-                <a href={socialLinks.instagram} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="Instagram">
-                  <InstagramIcon />
-                </a>
-              )}
-              {whatsappNumber && (
-                <a href={`https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappDefaultMessage)}`} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="WhatsApp">
-                  <MessageCircle size={20} />
-                </a>
-              )}
-              {socialLinks.facebook && (
-                <a href={socialLinks.facebook} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="Facebook">
-                  <FacebookIcon />
-                </a>
-              )}
-              {socialLinks.youtube && (
-                <a href={socialLinks.youtube} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="YouTube">
-                  <YoutubeIcon />
-                </a>
-              )}
-            </div>
+            {hasVisibleSocials && (
+              <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
+                {showInstagram && (
+                  <a href={instagramUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="Instagram">
+                    <InstagramIcon />
+                  </a>
+                )}
+                {showWhatsApp && (
+                  <a href={whatsappSocialUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="WhatsApp">
+                    <MessageCircle size={20} />
+                  </a>
+                )}
+                {showFacebook && (
+                  <a href={facebookUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="Facebook">
+                    <FacebookIcon />
+                  </a>
+                )}
+                {showYoutube && (
+                  <a href={youtubeUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#9CA3AF' }} className="hover-orange" aria-label="YouTube">
+                    <YoutubeIcon />
+                  </a>
+                )}
+              </div>
+            )}
           </div>
 
           {/* Column 2: Quick Links */}

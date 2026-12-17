@@ -162,18 +162,23 @@ const siteContentSchema = new mongoose.Schema(
       },
       googleMapsUrl: {
         type: String,
-        default: 'https://maps.google.com'
+        default: 'https://maps.app.goo.gl/hyZHp9JRRnLN1kKk9'
       },
       embedMapUrl: {
         type: String,
-        default: 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3502.5!2d77.2!3d28.6!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMjjCsDM2JzAwLjAiTiA3N8KwMTInMDAuMCJF!5e0!3m2!1sen!2sin!4v1600000000000'
+        default: 'https://www.google.com/maps?q=29.2343139,77.0145548&hl=en&z=16&output=embed'
       }
     },
-    // Social Links
+    // Social Links & Visibility Controls
     socialLinks: {
       instagram: { type: String, default: 'https://instagram.com' },
       facebook: { type: String, default: 'https://facebook.com' },
-      youtube: { type: String, default: 'https://youtube.com' }
+      youtube: { type: String, default: 'https://youtube.com' },
+      whatsapp: { type: String, default: '' },
+      showInstagram: { type: Boolean, default: true },
+      showFacebook: { type: Boolean, default: true },
+      showYoutube: { type: Boolean, default: true },
+      showWhatsApp: { type: Boolean, default: true }
     },
     // WhatsApp Direct Chat Settings
     whatsappSettings: {

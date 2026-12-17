@@ -18,6 +18,7 @@ import api from '../services/api';
 import { useSite } from '../context/SiteContext';
 import ProductCard from '../components/common/ProductCard';
 import WhatsAppButton from '../components/common/WhatsAppButton';
+import { resolveGoogleMapsLinks } from '../utils/mapUtils';
 
 const HomePage = () => {
   const { siteContent, whatsappNumber, whatsappDefaultMessage } = useSite();
@@ -46,11 +47,7 @@ const HomePage = () => {
   const steelGuarantee = siteContent?.steelGuarantee || {};
   const contactInfo = siteContent?.contact || {};
   const businessHours = siteContent?.businessHours || {};
-  const mapPreviewSrc =
-    contactInfo.embedMapUrl && !contactInfo.embedMapUrl.includes('Delhi')
-      ? contactInfo.embedMapUrl
-      : 'https://www.google.com/maps?q=29.2343139,77.0145548&hl=en&z=16&output=embed';
-  const directionsUrl = 'https://www.google.com/maps/dir/?api=1&destination=29.2343139,77.0145548';
+  const { embedUrl: mapPreviewSrc, directionsUrl } = resolveGoogleMapsLinks(contactInfo);
 
   // Exact 6 Motorcycle Categories (Phase 1 & Phase 5)
   const bikeCategories = [

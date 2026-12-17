@@ -3,6 +3,7 @@ import { Phone, MapPin, Clock, MessageSquare, Send, CheckCircle, AlertCircle, Na
 import api from '../services/api';
 import { useSite } from '../context/SiteContext';
 import WhatsAppButton from '../components/common/WhatsAppButton';
+import { resolveGoogleMapsLinks } from '../utils/mapUtils';
 
 const ContactPage = () => {
   const { siteContent, whatsappNumber, whatsappDefaultMessage } = useSite();
@@ -23,14 +24,12 @@ const ContactPage = () => {
   const contact = siteContent?.contact || {};
   const businessHours = siteContent?.businessHours || {};
 
-  const exactEmbedMapUrl = 'https://www.google.com/maps?q=29.2343139,77.0145548&hl=en&z=16&output=embed';
-  const exactDirectionsUrl = 'https://www.google.com/maps/dir/?api=1&destination=29.2343139,77.0145548';
-  const exactGoogleMapsLink = contact.googleMapsUrl && contact.googleMapsUrl !== 'https://maps.google.com'
-    ? contact.googleMapsUrl
-    : 'https://maps.app.goo.gl/hyZHp9JRRnLN1kKk9';
-  const mapSrc = contact.embedMapUrl && !contact.embedMapUrl.includes('Delhi')
-    ? contact.embedMapUrl
-    : exactEmbedMapUrl;
+  const {
+    googleMapsLink: exactGoogleMapsLink,
+    embedUrl: mapSrc,
+    directionsUrl: exactDirectionsUrl,
+    subtitleLabel: mapSubtitleLabel
+  } = resolveGoogleMapsLinks(contact);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -99,7 +98,7 @@ const ContactPage = () => {
                   Khan Bike Modification — Workshop Location
                 </div>
                 <div style={{ color: '#94A3B8', fontSize: '0.8rem', lineHeight: 1.4 }}>
-                  Interactive Google Map • Pin at 29.2343° N, 77.0146° E
+                  {mapSubtitleLabel}
                 </div>
               </div>
             </div>

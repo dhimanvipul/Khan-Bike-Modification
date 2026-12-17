@@ -13,6 +13,7 @@ import {
 import api from '../../services/api';
 import { useSite } from '../../context/SiteContext';
 import ImageUploadField from '../../components/admin/ImageUploadField';
+import { isValidHttpUrl, isValidGoogleMapsUrl } from '../../utils/mapUtils';
 
 const DEFAULT_CONTENT = {
   brandName: 'Khan Bike Modification',
@@ -37,18 +38,72 @@ const DEFAULT_CONTENT = {
     phone: '+91 98765 43210',
     whatsappNumber: '919416256788',
     email: 'support@khanbikemodification.com',
-    address: 'Khan Bike Modification Workshop, Main Market Road'
+    address: 'Khan Bike Modification Workshop, Main Market Road',
+    googleMapsUrl: ''
   },
   socialLinks: {
-    instagram: '',
     facebook: '',
-    youtube: ''
+    instagram: '',
+    youtube: '',
+    whatsapp: '',
+    showFacebook: true,
+    showInstagram: true,
+    showYoutube: true,
+    showWhatsApp: true
   },
   businessHours: {
     weekdays: '10:00 AM - 08:30 PM',
     weekends: '10:00 AM - 09:00 PM',
     closedDay: 'Tuesday'
   }
+};
+
+const SOCIAL_PLATFORMS = [
+  {
+    name: 'Facebook',
+    urlKey: 'facebook',
+    toggleKey: 'showFacebook',
+    placeholder: 'https://facebook.com/yourpage'
+  },
+  {
+    name: 'Instagram',
+    urlKey: 'instagram',
+    toggleKey: 'showInstagram',
+    placeholder: 'https://instagram.com/yourhandle'
+  },
+  {
+    name: 'YouTube',
+    urlKey: 'youtube',
+    toggleKey: 'showYoutube',
+    placeholder: 'https://youtube.com/@yourchannel'
+  },
+  {
+    name: 'WhatsApp',
+    urlKey: 'whatsapp',
+    toggleKey: 'showWhatsApp',
+    placeholder: 'https://wa.me/919416256788 (optional — uses business WhatsApp if blank)'
+  }
+];
+
+const normalizeMergedContent = (raw = {}) => {
+  const rawSocial = raw.socialLinks || {};
+  return {
+    ...DEFAULT_CONTENT,
+    ...raw,
+    hero: { ...DEFAULT_CONTENT.hero, ...(raw.hero || {}) },
+    about: { ...DEFAULT_CONTENT.about, ...(raw.about || {}) },
+    gallery: Array.isArray(raw.gallery) ? raw.gallery : DEFAULT_CONTENT.gallery,
+    contact: { ...DEFAULT_CONTENT.contact, ...(raw.contact || {}) },
+    socialLinks: {
+      ...DEFAULT_CONTENT.socialLinks,
+      ...rawSocial,
+      showFacebook: rawSocial.showFacebook !== false,
+      showInstagram: rawSocial.showInstagram !== false,
+      showYoutube: rawSocial.showYoutube !== false,
+      showWhatsApp: rawSocial.showWhatsApp !== false
+    },
+    businessHours: { ...DEFAULT_CONTENT.businessHours, ...(raw.businessHours || {}) }
+  };
 };
 
 const AdminContentPage = () => {
@@ -67,16 +122,7 @@ const AdminContentPage = () => {
       try {
         const res = await api.get('/content');
         if (res.success && res.content) {
-          const merged = {
-            ...DEFAULT_CONTENT,
-            ...res.content,
-            hero: { ...DEFAULT_CONTENT.hero, ...res.content.hero },
-            about: { ...DEFAULT_CONTENT.about, ...res.content.about },
-            gallery: Array.isArray(res.content.gallery) ? res.content.gallery : DEFAULT_CONTENT.gallery,
-            contact: { ...DEFAULT_CONTENT.contact, ...res.content.contact },
-            socialLinks: { ...DEFAULT_CONTENT.socialLinks, ...res.content.socialLinks },
-            businessHours: { ...DEFAULT_CONTENT.businessHours, ...res.content.businessHours }
-          };
+          const merged = normalizeMergedContent(res.content);
           setContent(merged);
           setDraft(merged);
         }
@@ -99,9 +145,30 @@ const AdminContentPage = () => {
 
   const handleSaveSection = async (e) => {
     e.preventDefault();
-    setSaving(true);
     setErrorMsg('');
     setSuccessMsg('');
+
+    // Validate Contact Info Google Maps Link if provided
+    if (activeSection === 'contact') {
+      const mapUrl = (draft.contact?.googleMapsUrl || '').trim();
+      if (mapUrl && !isValidGoogleMapsUrl(mapUrl)) {
+        setErrorMsg('Please enter a valid Google Maps URL (e.g. https://maps.app.goo.gl/... or https://www.google.com/maps/...).');
+        return;
+      }
+    }
+
+    // Validate Social Media URLs if provided (preserve saved URLs when hidden)
+    if (activeSection === 'social') {
+      for (const platform of SOCIAL_PLATFORMS) {
+        const linkVal = (draft.socialLinks?.[platform.urlKey] || '').trim();
+        if (linkVal && !isValidHttpUrl(linkVal)) {
+          setErrorMsg(`Please enter a valid ${platform.name} URL starting with https:// or http://.`);
+          return;
+        }
+      }
+    }
+
+    setSaving(true);
 
     try {
       const cleanWa = String(draft.contact?.whatsappNumber || '').replace(/[^0-9]/g, '');
@@ -111,7 +178,19 @@ const AdminContentPage = () => {
         ...draft,
         contact: {
           ...draft.contact,
-          whatsappNumber: normalizedWa || draft.contact?.whatsappNumber
+          whatsappNumber: normalizedWa || draft.contact?.whatsappNumber,
+          googleMapsUrl: (draft.contact?.googleMapsUrl || '').trim()
+        },
+        socialLinks: {
+          ...draft.socialLinks,
+          facebook: (draft.socialLinks?.facebook || '').trim(),
+          instagram: (draft.socialLinks?.instagram || '').trim(),
+          youtube: (draft.socialLinks?.youtube || '').trim(),
+          whatsapp: (draft.socialLinks?.whatsapp || '').trim(),
+          showFacebook: draft.socialLinks?.showFacebook !== false,
+          showInstagram: draft.socialLinks?.showInstagram !== false,
+          showYoutube: draft.socialLinks?.showYoutube !== false,
+          showWhatsApp: draft.socialLinks?.showWhatsApp !== false
         },
         whatsappSettings: normalizedWa
           ? {
@@ -123,7 +202,9 @@ const AdminContentPage = () => {
 
       const res = await api.put('/content', payload);
       if (res.success) {
-        setContent(payload);
+        const updated = normalizeMergedContent(res.content || payload);
+        setContent(updated);
+        setDraft(updated);
         setActiveSection(null);
         setSuccessMsg('Website updated successfully. Changes are live on your website.');
         refreshContent();
@@ -165,7 +246,11 @@ const AdminContentPage = () => {
       title: 'Contact Information',
       icon: Phone,
       summary: `${content.contact?.phone || 'Phone not set'} • WhatsApp: ${content.contact?.whatsappNumber || 'Not set'}`,
-      extra: content.contact?.address || 'Address not set'
+      extra: `${content.contact?.address || 'Address not set'}${
+        content.contact?.googleMapsUrl && content.contact.googleMapsUrl !== 'https://maps.google.com'
+          ? ' • Google Maps link configured'
+          : ''
+      }`
     },
     {
       key: 'store',
@@ -178,14 +263,15 @@ const AdminContentPage = () => {
       key: 'social',
       title: 'Social Media',
       icon: Share2,
-      summary: [
-        content.socialLinks?.instagram ? 'Instagram linked' : null,
-        content.socialLinks?.facebook ? 'Facebook linked' : null,
-        content.socialLinks?.youtube ? 'YouTube linked' : null
-      ]
+      summary: SOCIAL_PLATFORMS.map((p) => {
+        const hasUrl = Boolean(content.socialLinks?.[p.urlKey]) || p.urlKey === 'whatsapp';
+        if (!hasUrl) return null;
+        const shown = content.socialLinks?.[p.toggleKey] !== false;
+        return `${p.name} (${shown ? 'Shown' : 'Hidden'})`;
+      })
         .filter(Boolean)
         .join(' • ') || 'No social media links added yet',
-      extra: 'Shown in website footer and contact links'
+      extra: 'Control social links and hide/show icons across footer'
     }
   ];
 
@@ -522,6 +608,23 @@ const AdminContentPage = () => {
                     />
                   </div>
 
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="kbm-admin-google-maps-url">
+                      Google Maps Link
+                    </label>
+                    <input
+                      id="kbm-admin-google-maps-url"
+                      type="url"
+                      value={draft.contact?.googleMapsUrl || ''}
+                      onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, googleMapsUrl: e.target.value } })}
+                      className="form-input"
+                      placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/..."
+                    />
+                    <p style={{ fontSize: '0.78rem', color: '#6B7280', marginTop: '6px', marginBottom: 0 }}>
+                      Paste your official Google Maps location or share link. Updates the public Contact map, Directions, and Footer link automatically.
+                    </p>
+                  </div>
+
                   <div className="form-group" style={{ marginBottom: 0 }}>
                     <label className="form-label">Shop Address</label>
                     <textarea
@@ -567,37 +670,113 @@ const AdminContentPage = () => {
               )}
 
               {activeSection === 'social' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label">Instagram Link</label>
-                    <input
-                      type="text"
-                      value={draft.socialLinks?.instagram || ''}
-                      onChange={(e) => setDraft({ ...draft, socialLinks: { ...draft.socialLinks, instagram: e.target.value } })}
-                      className="form-input"
-                      placeholder="https://instagram.com/..."
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label">Facebook Link</label>
-                    <input
-                      type="text"
-                      value={draft.socialLinks?.facebook || ''}
-                      onChange={(e) => setDraft({ ...draft, socialLinks: { ...draft.socialLinks, facebook: e.target.value } })}
-                      className="form-input"
-                      placeholder="https://facebook.com/..."
-                    />
-                  </div>
-                  <div className="form-group" style={{ marginBottom: 0 }}>
-                    <label className="form-label">YouTube Link</label>
-                    <input
-                      type="text"
-                      value={draft.socialLinks?.youtube || ''}
-                      onChange={(e) => setDraft({ ...draft, socialLinks: { ...draft.socialLinks, youtube: e.target.value } })}
-                      className="form-input"
-                      placeholder="https://youtube.com/@..."
-                    />
-                  </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                  {SOCIAL_PLATFORMS.map((platform) => {
+                    const isShown = draft.socialLinks?.[platform.toggleKey] !== false;
+                    return (
+                      <div
+                        key={platform.urlKey}
+                        style={{
+                          padding: '14px',
+                          borderRadius: '10px',
+                          border: isShown ? '1px solid #FDE68A' : '1px solid #E5E7EB',
+                          backgroundColor: isShown ? '#FFFDF7' : '#F9FAFB'
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '10px',
+                            flexWrap: 'wrap',
+                            marginBottom: '10px'
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <strong style={{ color: '#111827', fontSize: '0.95rem' }}>{platform.name}</strong>
+                            <span
+                              style={{
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                backgroundColor: isShown ? '#ECFDF5' : '#F3F4F6',
+                                color: isShown ? '#059669' : '#6B7280',
+                                border: isShown ? '1px solid #A7F3D0' : '1px solid #D1D5DB'
+                              }}
+                            >
+                              {isShown ? 'Shown' : 'Hidden'}
+                            </span>
+                          </div>
+
+                          <label
+                            htmlFor={`kbm-social-show-${platform.urlKey}`}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '8px',
+                              cursor: 'pointer',
+                              fontSize: '0.85rem',
+                              fontWeight: 600,
+                              color: '#374151',
+                              userSelect: 'none'
+                            }}
+                          >
+                            <input
+                              id={`kbm-social-show-${platform.urlKey}`}
+                              type="checkbox"
+                              checked={isShown}
+                              onChange={(e) =>
+                                setDraft({
+                                  ...draft,
+                                  socialLinks: {
+                                    ...draft.socialLinks,
+                                    [platform.toggleKey]: e.target.checked
+                                  }
+                                })
+                              }
+                              style={{
+                                width: '17px',
+                                height: '17px',
+                                accentColor: '#E87524',
+                                cursor: 'pointer'
+                              }}
+                            />
+                            <span>Show Icon</span>
+                          </label>
+                        </div>
+
+                        <div className="form-group" style={{ marginBottom: 0 }}>
+                          <label className="form-label" htmlFor={`kbm-social-url-${platform.urlKey}`}>
+                            {platform.name} URL
+                          </label>
+                          <input
+                            id={`kbm-social-url-${platform.urlKey}`}
+                            type="url"
+                            value={draft.socialLinks?.[platform.urlKey] || ''}
+                            onChange={(e) =>
+                              setDraft({
+                                ...draft,
+                                socialLinks: {
+                                  ...draft.socialLinks,
+                                  [platform.urlKey]: e.target.value
+                                }
+                              })
+                            }
+                            className="form-input"
+                            placeholder={platform.placeholder}
+                          />
+                        </div>
+
+                        {!isShown && (
+                          <p style={{ fontSize: '0.76rem', color: '#6B7280', marginTop: '6px', marginBottom: 0 }}>
+                            Icon hidden on website — saved URL is preserved and will reappear when enabled.
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
 
