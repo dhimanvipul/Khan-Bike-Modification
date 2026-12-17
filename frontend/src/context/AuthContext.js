@@ -71,12 +71,8 @@ export const AuthProvider = ({ children }) => {
     return res;
   };
 
-  const requestEmailChangeOtp = async (newEmail, currentPassword) => {
-    return api.post('/auth/change-email/request-otp', { newEmail, currentPassword });
-  };
-
-  const verifyEmailChangeOtp = async (newEmail, otp) => {
-    const res = await api.post('/auth/change-email/verify-otp', { newEmail, otp });
+  const changeEmail = async (newEmail, currentPassword) => {
+    const res = await api.put('/auth/change-email', { newEmail, currentPassword });
     if (res.success && (res.token || res.admin)) {
       syncSession(res.token, res.admin);
     }
@@ -93,8 +89,7 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         changePassword,
-        requestEmailChangeOtp,
-        verifyEmailChangeOtp
+        changeEmail
       }}
     >
       {children}

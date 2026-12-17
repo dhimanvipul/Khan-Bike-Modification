@@ -167,9 +167,8 @@ exports.changePassword = async (req, res) => {
   }
 };
 
-// @desc Request 6-digit OTP to change Admin Email
-exports.requestEmailChangeOtp = async (req, res) => {
-  let createdOtpId = null;
+// @desc Change Authenticated Admin Email directly (Current Password required, no OTP)
+exports.changeEmail = async (req, res) => {
   try {
     const { newEmail, currentPassword } = req.body || {};
     const normalizedNewEmail = String(newEmail || '').toLowerCase().trim();
@@ -207,180 +206,9 @@ exports.requestEmailChangeOtp = async (req, res) => {
       });
     }
 
-    // Enforce 60-second resend cooldown per admin account
-    const now = new Date();
-    const latestOtp = await AdminOtp.findOne({
-      admin: admin._id,
-      purpose: 'EMAIL_CHANGE',
-      used: false,
-      resendAvailableAt: { $gt: now }
-    }).sort({ createdAt: -1 });
-
-    if (latestOtp) {
-      const retryAfterSeconds = Math.max(
-        1,
-        Math.ceil((latestOtp.resendAvailableAt.getTime() - now.getTime()) / 1000)
-      );
-      return res.status(429).json({
-        success: false,
-        message: `Please wait ${retryAfterSeconds} seconds before requesting another OTP.`,
-        retryAfterSeconds
-      });
-    }
-
-    if (!emailService.isEmailConfigured()) {
-      return res.status(503).json({
-        success: false,
-        message: 'Email delivery is not configured yet. Please configure SMTP settings on the server.'
-      });
-    }
-
-    // Burn any earlier unused EMAIL_CHANGE OTPs for this admin
-    await AdminOtp.updateMany(
-      { admin: admin._id, purpose: 'EMAIL_CHANGE', used: false },
-      { $set: { used: true } }
-    );
-
-    const otp = generateNumericOtp();
-    const salt = crypto.randomBytes(16).toString('hex');
-    const expiresAt = new Date(Date.now() + OTP_EXPIRY_MS);
-    const resendAvailableAt = new Date(Date.now() + RESEND_COOLDOWN_MS);
-    const cleanupAt = new Date(Date.now() + OTP_EXPIRY_MS + OTP_CLEANUP_BUFFER_MS);
-
-    const record = await AdminOtp.create({
-      admin: admin._id,
-      purpose: 'EMAIL_CHANGE',
-      targetEmail: normalizedNewEmail,
-      otpHash: hashOtp(otp, salt),
-      otpSalt: salt,
-      maxAttempts: MAX_OTP_ATTEMPTS,
-      expiresAt,
-      resendAvailableAt,
-      cleanupAt
-    });
-    createdOtpId = record._id;
-
-    await emailService.sendOtpEmail({
-      toEmail: normalizedNewEmail,
-      adminName: admin.name,
-      otp,
-      purpose: 'EMAIL_CHANGE',
-      expiryMinutes: 5
-    });
-
-    return res.json({
-      success: true,
-      message: `A 6-digit verification OTP has been sent to ${normalizedNewEmail}.`,
-      expiresInSeconds: 300,
-      resendCooldownSeconds: 60
-    });
-  } catch (error) {
-    if (createdOtpId) {
-      await AdminOtp.deleteOne({ _id: createdOtpId }).catch(() => {});
-    }
-    console.error('[Change Email Request OTP Error]:', error.message);
-    return res.status(500).json({
-      success: false,
-      message: 'Unable to send OTP email right now. Please try again shortly.'
-    });
-  }
-};
-
-// @desc Verify 6-digit OTP and update Admin Email
-exports.verifyEmailChangeOtp = async (req, res) => {
-  try {
-    const { newEmail, otp } = req.body || {};
-    const normalizedNewEmail = String(newEmail || '').toLowerCase().trim();
-    const normalizedOtp = String(otp || '').trim();
-
-    if (!normalizedNewEmail || !EMAIL_REGEX.test(normalizedNewEmail)) {
-      return res.status(400).json({ success: false, message: 'Valid new email address is required.' });
-    }
-
-    if (!/^\d{6}$/.test(normalizedOtp)) {
-      return res.status(400).json({ success: false, message: 'Please enter the 6-digit OTP.' });
-    }
-
-    const record = await AdminOtp.findOne({
-      admin: req.admin._id,
-      purpose: 'EMAIL_CHANGE',
-      targetEmail: normalizedNewEmail,
-      used: false
-    }).sort({ createdAt: -1 });
-
-    if (!record) {
-      return res.status(400).json({
-        success: false,
-        message: 'No active OTP found for this email. Please request a new code.'
-      });
-    }
-
-    if (Date.now() > record.expiresAt.getTime()) {
-      record.used = true;
-      await record.save();
-      return res.status(400).json({
-        success: false,
-        message: 'Verification OTP has expired. Please request a new code.'
-      });
-    }
-
-    if (record.attempts >= record.maxAttempts) {
-      record.used = true;
-      await record.save();
-      return res.status(429).json({
-        success: false,
-        message: 'Maximum OTP verification attempts exceeded. Please request a new OTP.'
-      });
-    }
-
-    const isMatch = verifyOtpHash(normalizedOtp, record.otpSalt, record.otpHash);
-    if (!isMatch) {
-      record.attempts += 1;
-      if (record.attempts >= record.maxAttempts) {
-        record.used = true;
-      }
-      await record.save();
-      const remaining = Math.max(0, record.maxAttempts - record.attempts);
-      return res.status(400).json({
-        success: false,
-        message:
-          remaining > 0
-            ? `Invalid OTP code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.`
-            : 'Maximum OTP attempts reached. Please request a new OTP.'
-      });
-    }
-
-    const duplicate = await Admin.findOne({
-      email: normalizedNewEmail,
-      _id: { $ne: req.admin._id }
-    }).select('_id');
-    if (duplicate) {
-      record.used = true;
-      await record.save();
-      return res.status(409).json({
-        success: false,
-        message: 'This email address is already in use by another account.'
-      });
-    }
-
-    const admin = await Admin.findById(req.admin._id);
-    if (!admin) {
-      return res.status(404).json({ success: false, message: 'Admin account not found.' });
-    }
-
-    record.used = true;
-    record.verifiedAt = new Date();
-    await record.save();
-
     admin.email = normalizedNewEmail;
     admin.tokenVersion = (admin.tokenVersion || 0) + 1;
     await admin.save();
-
-    // Burn any remaining EMAIL_CHANGE OTPs for safety
-    await AdminOtp.updateMany(
-      { admin: admin._id, purpose: 'EMAIL_CHANGE', used: false },
-      { $set: { used: true } }
-    );
 
     const freshToken = generateToken(admin);
 
@@ -391,8 +219,8 @@ exports.verifyEmailChangeOtp = async (req, res) => {
       admin: formatAdminResponse(admin)
     });
   } catch (error) {
-    console.error('[Change Email Verify Error]:', error.message);
-    return res.status(500).json({ success: false, message: 'Could not verify OTP and update email.' });
+    console.error('[Change Email Error]:', error.message);
+    return res.status(500).json({ success: false, message: 'Could not update admin email.' });
   }
 };
 

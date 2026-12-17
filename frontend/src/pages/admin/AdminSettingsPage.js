@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Lock,
   Mail,
@@ -6,13 +6,12 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  RefreshCw,
   ShieldCheck
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const AdminSettingsPage = () => {
-  const { admin, changePassword, requestEmailChangeOtp, verifyEmailChangeOtp } = useAuth();
+  const { admin, changePassword, changeEmail } = useAuth();
 
   // Change Password State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -27,25 +26,13 @@ const AdminSettingsPage = () => {
   const [pwdSuccess, setPwdSuccess] = useState('');
   const [pwdError, setPwdError] = useState('');
 
-  // Change Email State
-  const [emailStep, setEmailStep] = useState('request'); // 'request' | 'verify'
+  // Change Email State (Direct — No OTP)
   const [newEmail, setNewEmail] = useState('');
   const [emailAuthPassword, setEmailAuthPassword] = useState('');
   const [showEmailPassword, setShowEmailPassword] = useState(false);
-  const [emailOtp, setEmailOtp] = useState('');
   const [emailSubmitting, setEmailSubmitting] = useState(false);
-  const [emailResending, setEmailResending] = useState(false);
-  const [emailCooldown, setEmailCooldown] = useState(0);
   const [emailSuccess, setEmailSuccess] = useState('');
   const [emailError, setEmailError] = useState('');
-
-  useEffect(() => {
-    if (emailCooldown <= 0) return undefined;
-    const timer = setInterval(() => {
-      setEmailCooldown((prev) => (prev > 1 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [emailCooldown]);
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
@@ -81,7 +68,7 @@ const AdminSettingsPage = () => {
     }
   };
 
-  const handleRequestEmailOtp = async (e) => {
+  const handleChangeEmail = async (e) => {
     e.preventDefault();
     setEmailSuccess('');
     setEmailError('');
@@ -98,94 +85,26 @@ const AdminSettingsPage = () => {
     }
 
     if (!emailAuthPassword) {
-      setEmailError('Please enter your current password to verify.');
+      setEmailError('Please enter your current password.');
       return;
     }
 
     setEmailSubmitting(true);
     try {
-      const res = await requestEmailChangeOtp(trimmedEmail, emailAuthPassword);
+      const res = await changeEmail(trimmedEmail, emailAuthPassword);
       if (res.success) {
-        setNewEmail(trimmedEmail);
-        setEmailStep('verify');
-        setEmailOtp('');
-        setEmailCooldown(res.resendCooldownSeconds || 60);
-        setEmailSuccess(res.message || `Verification OTP sent to ${trimmedEmail}.`);
-      } else {
-        setEmailError(res.message || 'Could not send verification OTP.');
-      }
-    } catch (err) {
-      if (err.data?.retryAfterSeconds) {
-        setEmailCooldown(err.data.retryAfterSeconds);
-      }
-      setEmailError(err.message || 'Could not send verification OTP.');
-    } finally {
-      setEmailSubmitting(false);
-    }
-  };
-
-  const handleResendEmailOtp = async () => {
-    if (emailCooldown > 0 || emailResending) return;
-    setEmailError('');
-    setEmailSuccess('');
-    setEmailResending(true);
-
-    try {
-      const res = await requestEmailChangeOtp(newEmail.trim().toLowerCase(), emailAuthPassword);
-      if (res.success) {
-        setEmailCooldown(res.resendCooldownSeconds || 60);
-        setEmailOtp('');
-        setEmailSuccess(`A new 6-digit OTP has been sent to ${newEmail}.`);
-      } else {
-        setEmailError(res.message || 'Could not resend OTP.');
-      }
-    } catch (err) {
-      if (err.data?.retryAfterSeconds) {
-        setEmailCooldown(err.data.retryAfterSeconds);
-      }
-      setEmailError(err.message || 'Could not resend OTP.');
-    } finally {
-      setEmailResending(false);
-    }
-  };
-
-  const handleVerifyEmailOtp = async (e) => {
-    e.preventDefault();
-    setEmailError('');
-    setEmailSuccess('');
-
-    const cleanOtp = emailOtp.trim();
-    if (!/^\d{6}$/.test(cleanOtp)) {
-      setEmailError('Please enter the 6-digit verification OTP.');
-      return;
-    }
-
-    setEmailSubmitting(true);
-    try {
-      const res = await verifyEmailChangeOtp(newEmail.trim().toLowerCase(), cleanOtp);
-      if (res.success) {
-        setEmailSuccess(res.message || 'Admin email updated successfully.');
-        setEmailStep('request');
+        setEmailSuccess(res.message || 'Admin email updated successfully. Use your new email for future logins.');
         setNewEmail('');
         setEmailAuthPassword('');
-        setEmailOtp('');
-        setEmailCooldown(0);
         setShowEmailPassword(false);
       } else {
-        setEmailError(res.message || 'OTP verification failed.');
+        setEmailError(res.message || 'Could not update email address.');
       }
     } catch (err) {
-      setEmailError(err.message || 'OTP verification failed.');
+      setEmailError(err.message || 'Could not update email address.');
     } finally {
       setEmailSubmitting(false);
     }
-  };
-
-  const handleResetEmailFlow = () => {
-    setEmailStep('request');
-    setEmailOtp('');
-    setEmailError('');
-    setEmailSuccess('');
   };
 
   return (
@@ -206,7 +125,7 @@ const AdminSettingsPage = () => {
       </div>
 
       <div className="kbm-settings-grid">
-        {/* Option 1: Change Email */}
+        {/* Option 1: Change Email (Direct with Current Password) */}
         <div
           className="card"
           style={{
@@ -226,7 +145,7 @@ const AdminSettingsPage = () => {
             </div>
 
             <p style={{ color: '#6B7280', fontSize: '0.86rem', marginBottom: '14px' }}>
-              Verify your new email address with a 6-digit OTP before updating your login ID.
+              Update your admin login email address by confirming your current password.
             </p>
 
             {/* Current Registered Email Badge */}
@@ -262,133 +181,67 @@ const AdminSettingsPage = () => {
             )}
           </div>
 
-          {emailStep === 'request' ? (
-            <form onSubmit={handleRequestEmailOtp}>
-              <div className="form-group">
-                <label className="form-label" htmlFor="new-admin-email">New Email Address *</label>
+          <form onSubmit={handleChangeEmail}>
+            <div className="form-group">
+              <label className="form-label" htmlFor="new-admin-email">New Email Address *</label>
+              <input
+                id="new-admin-email"
+                type="email"
+                required
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                className="form-input"
+                placeholder="Enter new admin email"
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="email-auth-password">Current Password *</label>
+              <div style={{ position: 'relative' }}>
                 <input
-                  id="new-admin-email"
-                  type="email"
+                  id="email-auth-password"
+                  type={showEmailPassword ? 'text' : 'password'}
                   required
-                  value={newEmail}
-                  onChange={(e) => setNewEmail(e.target.value)}
+                  value={emailAuthPassword}
+                  onChange={(e) => setEmailAuthPassword(e.target.value)}
                   className="form-input"
-                  placeholder="Enter new admin email"
+                  placeholder="Confirm current password"
+                  style={{ paddingRight: '42px' }}
                 />
-              </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="email-auth-password">Current Password *</label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    id="email-auth-password"
-                    type={showEmailPassword ? 'text' : 'password'}
-                    required
-                    value={emailAuthPassword}
-                    onChange={(e) => setEmailAuthPassword(e.target.value)}
-                    className="form-input"
-                    placeholder="Confirm current password"
-                    style={{ paddingRight: '42px' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowEmailPassword((prev) => !prev)}
-                    aria-label={showEmailPassword ? 'Hide password' : 'Show password'}
-                    title={showEmailPassword ? 'Hide password' : 'Show password'}
-                    style={{
-                      position: 'absolute',
-                      right: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      padding: '4px',
-                      cursor: 'pointer',
-                      color: '#6B7280',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    {showEmailPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={emailSubmitting}
-                className="btn btn-primary btn-block"
-                style={{ marginTop: '6px', minHeight: '44px' }}
-              >
-                {emailSubmitting ? 'Sending OTP...' : 'Send Verification OTP'}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleVerifyEmailOtp}>
-              <div
-                style={{
-                  backgroundColor: '#FFFBEB',
-                  border: '1px solid #FDE68A',
-                  borderRadius: '8px',
-                  padding: '10px 12px',
-                  fontSize: '0.82rem',
-                  color: '#92400E',
-                  marginBottom: '14px'
-                }}
-              >
-                OTP sent to <strong>{newEmail}</strong>. Valid for 5 minutes.
-              </div>
-
-              <div className="form-group">
-                <label className="form-label" htmlFor="verify-email-otp">6-Digit OTP *</label>
-                <input
-                  id="verify-email-otp"
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                  value={emailOtp}
-                  onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  className="form-input"
-                  placeholder="Enter 6-digit OTP"
-                  style={{ letterSpacing: '4px', fontWeight: 800, textAlign: 'center', fontSize: '1.05rem' }}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={emailSubmitting}
-                className="btn btn-primary btn-block"
-                style={{ minHeight: '44px', marginBottom: '10px' }}
-              >
-                {emailSubmitting ? 'Verifying OTP...' : 'Verify & Update Email'}
-              </button>
-
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <button
                   type="button"
-                  onClick={handleResendEmailOtp}
-                  disabled={emailCooldown > 0 || emailResending}
-                  className="btn btn-secondary btn-sm"
-                  style={{ flex: 1, minHeight: '38px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
+                  onClick={() => setShowEmailPassword((prev) => !prev)}
+                  aria-label={showEmailPassword ? 'Hide password' : 'Show password'}
+                  title={showEmailPassword ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: '12px',
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'none',
+                    border: 'none',
+                    padding: '4px',
+                    cursor: 'pointer',
+                    color: '#6B7280',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center'
+                  }}
                 >
-                  <RefreshCw size={14} className={emailResending ? 'spin' : ''} />
-                  <span>
-                    {emailCooldown > 0 ? `Resend (${emailCooldown}s)` : 'Resend OTP'}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetEmailFlow}
-                  className="btn btn-secondary btn-sm"
-                  style={{ minHeight: '38px' }}
-                >
-                  Cancel
+                  {showEmailPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
-            </form>
-          )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={emailSubmitting}
+              className="btn btn-primary btn-block"
+              style={{ marginTop: '6px', minHeight: '44px' }}
+            >
+              {emailSubmitting ? 'Updating Email...' : 'Update Email'}
+            </button>
+          </form>
         </div>
 
         {/* Option 2: Change Password */}

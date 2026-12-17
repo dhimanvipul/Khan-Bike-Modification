@@ -3,7 +3,6 @@ const router = express.Router();
 const { protectAdmin } = require('../middleware/auth');
 const {
   loginLimiter,
-  emailOtpRequestLimiter,
   forgotOtpRequestLimiter,
   otpVerifyLimiter
 } = require('../middleware/rateLimiter');
@@ -11,8 +10,7 @@ const {
   loginAdmin,
   getCurrentAdmin,
   changePassword,
-  requestEmailChangeOtp,
-  verifyEmailChangeOtp,
+  changeEmail,
   requestForgotPasswordOtp,
   verifyForgotPasswordOtp,
   resetForgotPassword
@@ -30,13 +28,9 @@ router.get('/me', protectAdmin, getCurrentAdmin);
 // @desc    Update admin password & invalidate prior tokens
 router.put('/change-password', protectAdmin, changePassword);
 
-// @route   POST /api/auth/change-email/request-otp
-// @desc    Send 6-digit OTP to new admin email after password confirmation
-router.post('/change-email/request-otp', protectAdmin, emailOtpRequestLimiter, requestEmailChangeOtp);
-
-// @route   POST /api/auth/change-email/verify-otp
-// @desc    Verify OTP and update registered admin email
-router.post('/change-email/verify-otp', protectAdmin, otpVerifyLimiter, verifyEmailChangeOtp);
+// @route   PUT /api/auth/change-email
+// @desc    Verify current password and update admin email directly (no OTP)
+router.put('/change-email', protectAdmin, loginLimiter, changeEmail);
 
 // @route   POST /api/auth/forgot-password/request-otp
 // @desc    Send 6-digit recovery OTP to registered admin email

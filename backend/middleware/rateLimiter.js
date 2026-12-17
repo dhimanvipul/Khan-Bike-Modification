@@ -5,7 +5,7 @@ const loginLimiter = rateLimit({
   max: 10,
   message: {
     success: false,
-    message: 'Too many login attempts from this IP, please try again after 15 minutes'
+    message: 'Too many attempts from this IP, please try again after 15 minutes'
   },
   standardHeaders: true,
   legacyHeaders: false
@@ -22,20 +22,16 @@ const submissionLimiter = rateLimit({
   legacyHeaders: false
 });
 
-const createOtpRequestLimiter = (maxRequests = 10) =>
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: maxRequests,
-    message: {
-      success: false,
-      message: 'Too many OTP requests. Please wait 15 minutes before requesting another verification code.'
-    },
-    standardHeaders: true,
-    legacyHeaders: false
-  });
-
-const emailOtpRequestLimiter = createOtpRequestLimiter(10);
-const forgotOtpRequestLimiter = createOtpRequestLimiter(10);
+const forgotOtpRequestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: {
+    success: false,
+    message: 'Too many OTP requests. Please wait 15 minutes before requesting another verification code.'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
 
 const otpVerifyLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -51,7 +47,6 @@ const otpVerifyLimiter = rateLimit({
 module.exports = {
   loginLimiter,
   submissionLimiter,
-  emailOtpRequestLimiter,
   forgotOtpRequestLimiter,
   otpVerifyLimiter
 };
