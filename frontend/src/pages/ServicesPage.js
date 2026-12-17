@@ -5,70 +5,70 @@ import api from '../services/api';
 import { useSite } from '../context/SiteContext';
 import WhatsAppButton from '../components/common/WhatsAppButton';
 
+// Exact 4 Official Services (Phase 10)
+const DEFAULT_SERVICES = [
+  {
+    name: 'Denting',
+    slug: 'denting',
+    description: 'Expert metal dent removal and contour restoration for motorcycle fuel tanks, mudguards, and side panels. Specialized tools used to maintain metal gauge and factory symmetry.',
+    price: 0,
+    priceNote: 'Contact us for pricing',
+    estimatedDuration: '1 - 3 Hours',
+    image: '/images/products/image-unavailable.svg',
+    features: [
+      'Paintless dent repair techniques where applicable',
+      'Fuel tank internal inspection & flush',
+      'Contour matching to original OEM curvature'
+    ]
+  },
+  {
+    name: 'Painting',
+    slug: 'painting',
+    description: 'Professional high-gloss, matte, or custom multi-stage paint jobs. Multi-coat primer, color matching, and UV-resistant clear coat baked in clean conditions.',
+    price: 0,
+    priceNote: 'Contact us for pricing',
+    estimatedDuration: '1 - 2 Days',
+    image: '/images/products/image-unavailable.svg',
+    features: [
+      'High-grade polyurethane & epoxy primers',
+      'Exact factory color code formulation',
+      'Scratch-resistant clear coat buffing'
+    ]
+  },
+  {
+    name: 'Chassis Repair',
+    slug: 'chassis-repair',
+    description: 'Heavy motorcycle frame alignment, swingarm truing, fork straightening, and high-tensile TIG/MIG welding for accident recovery or vibration damping.',
+    price: 0,
+    priceNote: 'Contact us for pricing',
+    estimatedDuration: '2 - 4 Hours',
+    image: '/images/products/image-unavailable.svg',
+    features: [
+      'Precision jig laser measurement',
+      'High-tensile structural weld reinforcements',
+      'Headstock bearing and swingarm pivot check'
+    ]
+  },
+  {
+    name: 'Accidental Repair',
+    slug: 'accidental-repair',
+    description: 'Complete end-to-end accident damage rehabilitation. From front fork rebuilds, wheel truing, handlebar swaps, engine casing checks to full cosmetic restoration.',
+    price: 0,
+    priceNote: 'Contact us for pricing',
+    estimatedDuration: 'Quote after inspection',
+    image: '/images/products/image-unavailable.svg',
+    features: [
+      'Complete insurance claim assistance & estimation',
+      'Full chassis, electrical, and steering inspection',
+      'Authentic replacement parts and custom fitting'
+    ]
+  }
+];
+
 const ServicesPage = () => {
   const { whatsappNumber } = useSite();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Exact 4 Official Services (Phase 10)
-  const defaultServices = [
-    {
-      name: 'Denting',
-      slug: 'denting',
-      description: 'Expert metal dent removal and contour restoration for motorcycle fuel tanks, mudguards, and side panels. Specialized tools used to maintain metal gauge and factory symmetry.',
-      price: 0,
-      priceNote: 'Contact us for pricing',
-      estimatedDuration: '1 - 3 Hours',
-      image: '/images/products/image-unavailable.svg',
-      features: [
-        'Paintless dent repair techniques where applicable',
-        'Fuel tank internal inspection & flush',
-        'Contour matching to original OEM curvature'
-      ]
-    },
-    {
-      name: 'Painting',
-      slug: 'painting',
-      description: 'Professional high-gloss, matte, or custom multi-stage paint jobs. Multi-coat primer, color matching, and UV-resistant clear coat baked in clean conditions.',
-      price: 0,
-      priceNote: 'Contact us for pricing',
-      estimatedDuration: '1 - 2 Days',
-      image: '/images/products/image-unavailable.svg',
-      features: [
-        'High-grade polyurethane & epoxy primers',
-        'Exact factory color code formulation',
-        'Scratch-resistant clear coat buffing'
-      ]
-    },
-    {
-      name: 'Chassis Repair',
-      slug: 'chassis-repair',
-      description: 'Heavy motorcycle frame alignment, swingarm truing, fork straightening, and high-tensile TIG/MIG welding for accident recovery or vibration damping.',
-      price: 0,
-      priceNote: 'Contact us for pricing',
-      estimatedDuration: '2 - 4 Hours',
-      image: '/images/products/image-unavailable.svg',
-      features: [
-        'Precision jig laser measurement',
-        'High-tensile structural weld reinforcements',
-        'Headstock bearing and swingarm pivot check'
-      ]
-    },
-    {
-      name: 'Accidental Repair',
-      slug: 'accidental-repair',
-      description: 'Complete end-to-end accident damage rehabilitation. From front fork rebuilds, wheel truing, handlebar swaps, engine casing checks to full cosmetic restoration.',
-      price: 0,
-      priceNote: 'Contact us for pricing',
-      estimatedDuration: 'Quote after inspection',
-      image: '/images/products/image-unavailable.svg',
-      features: [
-        'Complete insurance claim assistance & estimation',
-        'Full chassis, electrical, and steering inspection',
-        'Authentic replacement parts and custom fitting'
-      ]
-    }
-  ];
 
   useEffect(() => {
     const fetchServices = async () => {
@@ -77,11 +77,11 @@ const ServicesPage = () => {
         if (res.success && res.services && res.services.length > 0) {
           setServices(res.services);
         } else {
-          setServices(defaultServices);
+          setServices(DEFAULT_SERVICES);
         }
       } catch (err) {
         console.error('Failed to load services', err);
-        setServices(defaultServices);
+        setServices(DEFAULT_SERVICES);
       } finally {
         setLoading(false);
       }
@@ -90,7 +90,7 @@ const ServicesPage = () => {
     fetchServices();
   }, []);
 
-  const displayServices = services.length > 0 ? services : defaultServices;
+  const displayServices = services.length > 0 ? services : DEFAULT_SERVICES;
 
   return (
     <div style={{ padding: '40px 0 80px', backgroundColor: '#F7F8FA', minHeight: '100vh' }}>
