@@ -10,7 +10,7 @@ const WhatsAppWebhookLog = require('../models/WhatsAppWebhookLog');
 const SiteContent = require('../models/SiteContent');
 const upload = require('../middleware/upload');
 const { protectAdmin } = require('../middleware/auth');
-const { cloudinary, isCloudinaryConfigured } = require('../config/cloudinary');
+const { cloudinary, isCloudinaryConfigured, persistUploadedImage } = require('../config/cloudinary');
 const {
   getCloudConfig,
   verifyMetaSignature,
@@ -424,17 +424,10 @@ router.put('/automation', protectAdmin, async (req, res) => {
 
 // @route   POST /api/whatsapp/automation/qr
 // @desc    Upload or replace the permanent UPI QR image (Cloudinary primary, local disk fallback)
-router.post('/automation/qr', protectAdmin, (req, res, next) => {
-  upload.single('image')(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({ success: false, message: err.message || 'Invalid QR image upload' });
-    }
-    return next();
-  });
-}, async (req, res) => {
+router.post('/automation/qr', protectAdmin, upload.handleSingle('image'), async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ success: false, message: 'Please select a valid QR image (JPG, PNG, or WebP, max 5MB).' });
+      return res.status(400).json({ success: false, message: 'Please select a valid QR image (JPG, PNG, or WebP).' });
     }
 
     const automation = await getOrCreateAutomationConfig();
@@ -453,22 +446,10 @@ router.post('/automation/qr', protectAdmin, (req, res, next) => {
       }
     }
 
-    if (isCloudinaryConfigured()) {
-      const result = await cloudinary.uploader.upload(req.file.path, {
-        folder: 'kbm_qr',
-        resource_type: 'image'
-      });
-      if (fs.existsSync(req.file.path)) {
-        fs.unlinkSync(req.file.path);
-      }
-      automation.qrImageUrl = result.secure_url;
-      automation.qrPublicId = result.public_id;
-      automation.qrStorage = 'cloudinary';
-    } else {
-      automation.qrImageUrl = `/uploads/${req.file.filename}`;
-      automation.qrPublicId = '';
-      automation.qrStorage = 'local';
-    }
+    const uploaded = await persistUploadedImage(req.file, { folder: 'kbm_qr' });
+    automation.qrImageUrl = uploaded.url;
+    automation.qrPublicId = uploaded.public_id || '';
+    automation.qrStorage = uploaded.storage;
 
     await automation.save();
     const payload = await buildStatusResponse(req);
@@ -477,11 +458,11 @@ router.post('/automation/qr', protectAdmin, (req, res, next) => {
       message: 'Permanent UPI QR code uploaded successfully!'
     });
   } catch (error) {
-    if (req.file && fs.existsSync(req.file.path)) {
-      try { fs.unlinkSync(req.file.path); } catch (_) {}
-    }
     console.error('[WhatsApp QR Upload Error]:', error);
-    return res.status(500).json({ success: false, message: error.message || 'Failed to upload QR image' });
+    return res.status(error.status || 500).json({
+      success: false,
+      message: error.message || 'Failed to upload QR image'
+    });
   }
 });
 

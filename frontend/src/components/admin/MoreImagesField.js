@@ -2,38 +2,59 @@ import React, { useRef, useState } from 'react';
 import { Upload, RefreshCw, Trash2, AlertCircle, ArrowLeft, ArrowRight, Images } from 'lucide-react';
 import { uploadAdminImageWithProgress } from './ImageUploadField';
 
+let nextMultiCounter = 0;
+
+const visuallyHiddenFileInputStyle = {
+  position: 'absolute',
+  width: '1px',
+  height: '1px',
+  padding: 0,
+  margin: '-1px',
+  overflow: 'hidden',
+  clip: 'rect(0, 0, 0, 0)',
+  whiteSpace: 'nowrap',
+  border: 0
+};
+
 /**
  * Reusable Admin multi-image upload manager for "More Images" product galleries.
- * Handles device uploads, per-image replacement, removal, and ordering without manual URL entry.
+ * Handles device uploads (desktop + Android/iOS mobile), per-image replacement, removal, and ordering.
  */
 const MoreImagesField = ({
   images = [],
   onChange,
+  onUploadingChange,
   label = 'More Images (Additional Product Photos)',
-  helperText = 'Upload additional real photos shown in the Product Details "More Images" gallery. JPG, PNG, or WebP, max 5MB per photo.'
+  helperText = 'Upload additional real photos shown in the Product Details "More Images" gallery (JPG, JPEG, PNG, or WebP).'
 }) => {
   const multiInputRef = useRef(null);
-  const replaceInputRef = useRef(null);
+  const instanceIdRef = useRef(`kbm-more-images-${++nextMultiCounter}`);
 
   const [uploading, setUploading] = useState(false);
   const [uploadStatusText, setUploadStatusText] = useState('');
   const [progress, setProgress] = useState(0);
   const [errorMsg, setErrorMsg] = useState('');
-  const [replacingIndex, setReplacingIndex] = useState(null);
+
+  const setBusy = (state) => {
+    setUploading(state);
+    if (typeof onUploadingChange === 'function') {
+      onUploadingChange(state);
+    }
+  };
 
   const handleMultiFileSelect = async (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
+    const inputEl = e.target;
+    const files = Array.from(inputEl.files || []);
     if (files.length === 0) return;
 
     setErrorMsg('');
-    setUploading(true);
+    setBusy(true);
     const uploadedUrls = [];
 
     try {
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        setUploadStatusText(`Uploading ${i + 1} of ${files.length}: ${file.name}`);
+        setUploadStatusText(`Uploading ${i + 1} of ${files.length}: ${file.name || 'photo'}`);
         setProgress(0);
         const url = await uploadAdminImageWithProgress(file, (pct) => setProgress(pct));
         if (url && !images.includes(url) && !uploadedUrls.includes(url)) {
@@ -45,33 +66,32 @@ const MoreImagesField = ({
         onChange([...images, ...uploadedUrls]);
       }
     } catch (err) {
+      // Preserve any already-succeeded uploads in this batch while reporting error clearly
+      if (uploadedUrls.length > 0) {
+        onChange([...images, ...uploadedUrls]);
+      }
       setErrorMsg(err.message || 'Image upload failed. Please try again.');
     } finally {
-      setUploading(false);
+      setBusy(false);
       setUploadStatusText('');
       setProgress(0);
+      if (inputEl) {
+        inputEl.value = '';
+      }
     }
   };
 
-  const triggerReplaceAt = (index) => {
-    setReplacingIndex(index);
-    if (replaceInputRef.current) {
-      replaceInputRef.current.click();
-    }
-  };
+  const handleReplaceFileSelect = async (targetIndex, e) => {
+    const inputEl = e.target;
+    const file = inputEl.files?.[0];
 
-  const handleReplaceFileSelect = async (e) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    const targetIndex = replacingIndex;
-
-    if (!file || targetIndex === null || targetIndex < 0 || targetIndex >= images.length) {
-      setReplacingIndex(null);
+    if (!file || targetIndex < 0 || targetIndex >= images.length) {
+      if (inputEl) inputEl.value = '';
       return;
     }
 
     setErrorMsg('');
-    setUploading(true);
+    setBusy(true);
     setUploadStatusText(`Replacing image ${targetIndex + 1}...`);
     setProgress(0);
 
@@ -83,10 +103,12 @@ const MoreImagesField = ({
     } catch (err) {
       setErrorMsg(err.message || 'Failed to replace image.');
     } finally {
-      setUploading(false);
+      setBusy(false);
       setUploadStatusText('');
       setProgress(0);
-      setReplacingIndex(null);
+      if (inputEl) {
+        inputEl.value = '';
+      }
     }
   };
 
@@ -102,6 +124,8 @@ const MoreImagesField = ({
     onChange(next);
   };
 
+  const multiInputId = `${instanceIdRef.current}-multi`;
+
   return (
     <div
       style={{
@@ -109,7 +133,8 @@ const MoreImagesField = ({
         border: '1px solid #E2E8F0',
         borderRadius: '12px',
         padding: '16px',
-        marginBottom: '20px'
+        marginBottom: '20px',
+        position: 'relative'
       }}
     >
       <div
@@ -149,30 +174,31 @@ const MoreImagesField = ({
 
         <input
           ref={multiInputRef}
+          id={multiInputId}
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp"
-          style={{ display: 'none' }}
+          accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          style={visuallyHiddenFileInputStyle}
+          disabled={uploading}
           onChange={handleMultiFileSelect}
         />
-        <input
-          ref={replaceInputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          style={{ display: 'none' }}
-          onChange={handleReplaceFileSelect}
-        />
 
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => multiInputRef.current?.click()}
+        <label
+          htmlFor={multiInputId}
           className="btn btn-primary btn-sm"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '6px',
+            margin: 0,
+            cursor: uploading ? 'not-allowed' : 'pointer',
+            opacity: uploading ? 0.75 : 1,
+            pointerEvents: uploading ? 'none' : 'auto'
+          }}
         >
           {uploading ? <RefreshCw size={14} className="spin" /> : <Upload size={14} />}
           <span>{uploading ? 'Uploading...' : 'Upload More Images'}</span>
-        </button>
+        </label>
       </div>
 
       {uploading && (
@@ -198,11 +224,11 @@ const MoreImagesField = ({
             color: '#B91C1C',
             fontSize: '0.8rem',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-start',
             gap: '8px'
           }}
         >
-          <AlertCircle size={15} style={{ flexShrink: 0 }} />
+          <AlertCircle size={15} style={{ flexShrink: 0, marginTop: '2px' }} />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -223,103 +249,121 @@ const MoreImagesField = ({
         </div>
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '12px' }}>
-          {images.map((imgUrl, idx) => (
-            <div
-              key={`${imgUrl}-${idx}`}
-              style={{
-                background: '#FFFFFF',
-                border: '1px solid #E5E7EB',
-                borderRadius: '10px',
-                padding: '8px',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: '8px'
-              }}
-            >
+          {images.map((imgUrl, idx) => {
+            const replaceId = `${instanceIdRef.current}-replace-${idx}`;
+            return (
               <div
+                key={`${imgUrl}-${idx}`}
                 style={{
-                  position: 'relative',
-                  width: '100%',
-                  aspectRatio: '1 / 1',
-                  borderRadius: '8px',
-                  background: '#F3F4F6',
+                  background: '#FFFFFF',
+                  border: '1px solid #E5E7EB',
+                  borderRadius: '10px',
+                  padding: '8px',
                   display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  overflow: 'hidden',
-                  padding: '6px'
+                  flexDirection: 'column',
+                  gap: '8px',
+                  position: 'relative'
                 }}
               >
-                <img
-                  src={imgUrl}
-                  alt={`Additional view ${idx + 1}`}
-                  onError={(e) => {
-                    e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/images/products/image-unavailable.svg';
-                  }}
-                  style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                />
-                <span
+                <div
                   style={{
-                    position: 'absolute',
-                    top: '6px',
-                    left: '6px',
-                    background: 'rgba(17, 17, 17, 0.78)',
-                    color: '#FFFFFF',
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    padding: '2px 7px',
-                    borderRadius: '999px'
+                    position: 'relative',
+                    width: '100%',
+                    aspectRatio: '1 / 1',
+                    borderRadius: '8px',
+                    background: '#F3F4F6',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    overflow: 'hidden',
+                    padding: '6px'
                   }}
                 >
-                  #{idx + 1}
-                </span>
-              </div>
+                  <img
+                    src={imgUrl}
+                    alt={`Additional view ${idx + 1}`}
+                    onError={(e) => {
+                      e.currentTarget.onerror = null;
+                      e.currentTarget.src = '/images/products/image-unavailable.svg';
+                    }}
+                    style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
+                  />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '6px',
+                      left: '6px',
+                      background: 'rgba(17, 17, 17, 0.78)',
+                      color: '#FFFFFF',
+                      fontSize: '0.68rem',
+                      fontWeight: 700,
+                      padding: '2px 7px',
+                      borderRadius: '999px'
+                    }}
+                  >
+                    #{idx + 1}
+                  </span>
+                </div>
 
-              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  disabled={uploading}
-                  onClick={() => triggerReplaceAt(idx)}
-                  className="btn btn-secondary btn-sm"
-                  style={{ flex: 1, fontSize: '0.72rem', padding: '4px 6px', justifyContent: 'center' }}
-                  title="Replace this photo from your device"
-                >
-                  <RefreshCw size={11} /> Replace
-                </button>
-                <button
-                  type="button"
-                  disabled={uploading || idx === 0}
-                  onClick={() => handleMove(idx, idx - 1)}
-                  className="btn btn-secondary btn-sm"
-                  style={{ padding: '4px 6px' }}
-                  title="Move Earlier"
-                >
-                  <ArrowLeft size={12} />
-                </button>
-                <button
-                  type="button"
-                  disabled={uploading || idx === images.length - 1}
-                  onClick={() => handleMove(idx, idx + 1)}
-                  className="btn btn-secondary btn-sm"
-                  style={{ padding: '4px 6px' }}
-                  title="Move Later"
-                >
-                  <ArrowRight size={12} />
-                </button>
-                <button
-                  type="button"
-                  disabled={uploading}
-                  onClick={() => handleRemoveAt(idx)}
-                  className="btn btn-danger btn-sm"
-                  style={{ padding: '4px 6px' }}
-                  title="Remove Photo"
-                >
-                  <Trash2 size={12} />
-                </button>
+                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', position: 'relative' }}>
+                  <input
+                    id={replaceId}
+                    type="file"
+                    accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                    disabled={uploading}
+                    onChange={(e) => handleReplaceFileSelect(idx, e)}
+                    style={visuallyHiddenFileInputStyle}
+                  />
+                  <label
+                    htmlFor={replaceId}
+                    className="btn btn-secondary btn-sm"
+                    style={{
+                      flex: 1,
+                      fontSize: '0.72rem',
+                      padding: '4px 6px',
+                      justifyContent: 'center',
+                      margin: 0,
+                      cursor: uploading ? 'not-allowed' : 'pointer',
+                      pointerEvents: uploading ? 'none' : 'auto'
+                    }}
+                    title="Replace this photo from your device"
+                  >
+                    <RefreshCw size={11} /> Replace
+                  </label>
+                  <button
+                    type="button"
+                    disabled={uploading || idx === 0}
+                    onClick={() => handleMove(idx, idx - 1)}
+                    className="btn btn-secondary btn-sm"
+                    style={{ padding: '4px 6px' }}
+                    title="Move Earlier"
+                  >
+                    <ArrowLeft size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploading || idx === images.length - 1}
+                    onClick={() => handleMove(idx, idx + 1)}
+                    className="btn btn-secondary btn-sm"
+                    style={{ padding: '4px 6px' }}
+                    title="Move Later"
+                  >
+                    <ArrowRight size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => handleRemoveAt(idx)}
+                    className="btn btn-danger btn-sm"
+                    style={{ padding: '4px 6px' }}
+                    title="Remove Photo"
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -47,6 +47,7 @@ const AdminProductsPage = () => {
   const [imageModalProduct, setImageModalProduct] = useState(null);
   const [imageModalSaving, setImageModalSaving] = useState(false);
   const [imageModalSuccess, setImageModalSuccess] = useState(false);
+  const [imageUploading, setImageUploading] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -160,19 +161,27 @@ const AdminProductsPage = () => {
   };
 
   const handleSaveImagesOnly = async () => {
-    if (!imageModalProduct) return;
+    if (!imageModalProduct || imageUploading) return;
+    const cleanImages = (imageModalProduct.images || [])
+      .map((u) => (typeof u === 'string' ? u.trim() : ''))
+      .filter(Boolean);
+    const payloadImages =
+      cleanImages.length > 0 ? cleanImages : ['/images/products/image-unavailable.svg'];
+
     setImageModalSaving(true);
     try {
       const res = await api.patch(`/products/${imageModalProduct._id}/images`, {
-        images: imageModalProduct.images
+        images: payloadImages
       });
 
       if (res.success) {
+        const savedImages = res.product?.images || payloadImages;
         setImageModalSuccess(true);
-        // Update local state without re-fetching
+        setImageModalProduct((prev) => (prev ? { ...prev, images: savedImages } : prev));
+        // Update local state from saved DB record
         setProducts((prev) =>
           prev.map((p) =>
-            p._id === imageModalProduct._id ? { ...p, images: imageModalProduct.images } : p
+            p._id === imageModalProduct._id ? { ...p, images: savedImages } : p
           )
         );
         setTimeout(() => {
@@ -207,11 +216,20 @@ const AdminProductsPage = () => {
 
   const handleSaveProduct = async (e) => {
     e.preventDefault();
+    if (imageUploading) {
+      setErrorMsg('Please wait for the image upload to complete before saving.');
+      return;
+    }
     setErrorMsg('');
+
+    const cleanImages = (formData.images || [])
+      .map((u) => (typeof u === 'string' ? u.trim() : ''))
+      .filter(Boolean);
 
     try {
       const payload = {
         ...formData,
+        images: cleanImages.length > 0 ? cleanImages : ['/images/products/image-unavailable.svg'],
         withoutFittingPrice: Number(formData.withoutFittingPrice) || 0,
         withFittingPrice: Number(formData.withFittingPrice) || 0,
         deliveryCharges: Math.max(0, Number(formData.deliveryCharges) || 0),
@@ -1087,6 +1105,7 @@ const AdminProductsPage = () => {
                   });
                 }}
                 emptyValue=""
+                onUploadingChange={setImageUploading}
                 placeholderFallback="/images/products/image-unavailable.svg"
                 uploadButtonLabel="Upload Main Image"
                 replaceButtonLabel="Replace Main Image"
@@ -1097,6 +1116,7 @@ const AdminProductsPage = () => {
 
             <MoreImagesField
               images={(imageModalProduct.images || []).slice(1)}
+              onUploadingChange={setImageUploading}
               onChange={(nextMore) => {
                 const currentMain = imageModalProduct.images?.[0] || '/images/products/image-unavailable.svg';
                 setImageModalProduct({
@@ -1118,12 +1138,12 @@ const AdminProductsPage = () => {
               <button
                 type="button"
                 onClick={handleSaveImagesOnly}
-                disabled={imageModalSaving}
+                disabled={imageModalSaving || imageUploading}
                 className="btn btn-primary"
                 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
               >
-                {imageModalSaving ? <RefreshCw size={16} className="spin" /> : <Check size={16} />}
-                Save Photos
+                {imageModalSaving || imageUploading ? <RefreshCw size={16} className="spin" /> : <Check size={16} />}
+                {imageUploading ? 'Uploading Image...' : 'Save Photos'}
               </button>
             </div>
           </div>
@@ -1374,15 +1394,17 @@ const AdminProductsPage = () => {
                   setFormData({ ...formData, images: [nextMain, ...moreImgs] });
                 }}
                 emptyValue=""
+                onUploadingChange={setImageUploading}
                 placeholderFallback="/images/products/image-unavailable.svg"
                 uploadButtonLabel="Upload Main Image"
                 replaceButtonLabel="Replace Main Image"
                 removeButtonLabel="Reset Main Image"
-                helperText="Primary image displayed on Shop cards, categories, homepage, and default Product Details view (JPG, PNG, or WebP, max 5MB)."
+                helperText="Primary image displayed on Shop cards, categories, homepage, and default Product Details view (JPG, JPEG, PNG, or WebP)."
               />
 
               <MoreImagesField
                 images={(formData.images || []).slice(1)}
+                onUploadingChange={setImageUploading}
                 onChange={(nextMore) => {
                   const currentMain = formData.images?.[0] || '/images/products/image-unavailable.svg';
                   setFormData({
@@ -1418,8 +1440,8 @@ const AdminProductsPage = () => {
                 <button type="button" onClick={() => setModalOpen(false)} className="btn btn-secondary">
                   Cancel
                 </button>
-                <button type="submit" className="btn btn-primary">
-                  {editingProduct ? 'Save Changes' : 'Create Product'}
+                <button type="submit" disabled={imageUploading} className="btn btn-primary">
+                  {imageUploading ? 'Uploading Image...' : editingProduct ? 'Save Changes' : 'Create Product'}
                 </button>
               </div>
             </form>

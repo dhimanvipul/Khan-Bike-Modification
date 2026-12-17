@@ -268,6 +268,10 @@ router.post('/', protectAdmin, async (req, res) => {
       slug = `${slug}-${Date.now().toString().slice(-4)}`;
     }
 
+    const sanitizedImages = Array.isArray(images)
+      ? images.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(Boolean)
+      : [];
+
     const product = await Product.create({
       name,
       slug,
@@ -275,7 +279,7 @@ router.post('/', protectAdmin, async (req, res) => {
       specifications: Array.isArray(specifications) ? specifications : [],
       category: catDoc._id,
       categoryName: catDoc.name,
-      images: Array.isArray(images) && images.length > 0 ? images : ['/images/products/image-unavailable.svg'],
+      images: sanitizedImages.length > 0 ? sanitizedImages : ['/images/products/image-unavailable.svg'],
       compatibleBrands: Array.isArray(compatibleBrands) && compatibleBrands.length > 0 ? compatibleBrands : ['Universal'],
       compatibleModels: Array.isArray(compatibleModels) && compatibleModels.length > 0 ? compatibleModels : ['All Models'],
       bikeCategory: bikeCategory || catDoc.name || 'Bullet',
@@ -325,7 +329,12 @@ router.put('/:id', protectAdmin, async (req, res) => {
         product.categoryName = cat.name;
       }
     }
-    if (updates.images !== undefined && updates.images.length > 0) product.images = updates.images;
+    if (Array.isArray(updates.images)) {
+      const sanitizedImages = updates.images.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(Boolean);
+      if (sanitizedImages.length > 0) {
+        product.images = sanitizedImages;
+      }
+    }
     if (updates.compatibleBrands !== undefined) product.compatibleBrands = updates.compatibleBrands;
     if (updates.compatibleModels !== undefined) product.compatibleModels = updates.compatibleModels;
     if (updates.bikeCategory !== undefined) product.bikeCategory = updates.bikeCategory;
@@ -388,11 +397,14 @@ router.patch('/:id/stock', protectAdmin, async (req, res) => {
 router.patch('/:id/images', protectAdmin, async (req, res) => {
   try {
     const { images, imageReviewStatus } = req.body;
-    if (!Array.isArray(images) || images.length === 0) {
-      return res.status(400).json({ success: false, message: 'At least one image is required' });
+    const sanitizedImages = Array.isArray(images)
+      ? images.map((u) => (typeof u === 'string' ? u.trim() : '')).filter(Boolean)
+      : [];
+    if (sanitizedImages.length === 0) {
+      return res.status(400).json({ success: false, message: 'At least one valid image is required' });
     }
 
-    const updateFields = { images };
+    const updateFields = { images: sanitizedImages };
     if (imageReviewStatus) {
       updateFields.imageReviewStatus = imageReviewStatus;
     }

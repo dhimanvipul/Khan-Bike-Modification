@@ -4,6 +4,7 @@ const router = express.Router();
 const Order = require('../models/Order');
 const Payment = require('../models/Payment');
 const upload = require('../middleware/upload');
+const { persistUploadedImage } = require('../config/cloudinary');
 const { submissionLimiter } = require('../middleware/rateLimiter');
 const {
   protectAdmin,
@@ -88,7 +89,7 @@ router.post(
   '/upload-screenshot',
   submissionLimiter,
   requireCustomerOrAdminToken,
-  upload.single('image'),
+  upload.handleSingle('image'),
   async (req, res) => {
     try {
       const { orderNumber, transactionRef } = req.body;
@@ -101,16 +102,10 @@ router.post(
 
       const order = await Order.findOne({ orderNumber: String(orderNumber).trim() });
       if (!order) {
-        if (req.file.path && !req.file.path.startsWith('http')) {
-          fs.unlink(req.file.path, () => {});
-        }
         return res.status(404).json({ success: false, message: 'Order not found' });
       }
 
       if (!req.verifiedAdmin && !canCustomerAccessOrder(req.verifiedCustomerToken, order)) {
-        if (req.file.path && !req.file.path.startsWith('http')) {
-          fs.unlink(req.file.path, () => {});
-        }
         return res.status(403).json({ success: false, message: 'Not authorized to upload proof for this order' });
       }
 
@@ -118,10 +113,8 @@ router.post(
         return res.status(400).json({ success: false, message: 'Payment for this order is already verified' });
       }
 
-      const imageUrl =
-        req.file.path && req.file.path.startsWith('http')
-          ? req.file.path
-          : `/uploads/${req.file.filename}`;
+      const uploaded = await persistUploadedImage(req.file, { folder: 'kbm_payment_proofs' });
+      const imageUrl = uploaded.url;
 
       order.paymentDetails = order.paymentDetails || {};
       order.paymentDetails.screenshotUrl = imageUrl;
