@@ -2,19 +2,24 @@ const express = require('express');
 const router = express.Router();
 const upload = require('../middleware/upload');
 const { protectAdmin } = require('../middleware/auth');
-const { isCloudinaryConfigured, persistUploadedImage } = require('../config/cloudinary');
+const { isCloudinaryConfigured, verifyCloudinaryConnection, persistUploadedImage } = require('../config/cloudinary');
 
 // @route   GET /api/upload/status
 // @desc    Verify upload storage status for Admin diagnostics (non-secret)
-router.get('/status', protectAdmin, (req, res) => {
+router.get('/status', protectAdmin, async (req, res) => {
   const configured = isCloudinaryConfigured();
   const isProd = Boolean(process.env.VERCEL || process.env.NODE_ENV === 'production');
+  const ping = req.query.verify === '1' && configured ? await verifyCloudinaryConnection() : null;
+
   return res.json({
     success: true,
     configured,
     storage: configured ? 'cloudinary' : isProd ? 'unconfigured' : 'local',
+    ...(ping ? { cloudinaryReachable: ping.ok, ...(ping.reason ? { diagnostic: ping.reason } : {}) } : {}),
     message: configured
-      ? 'Persistent Cloudinary image storage is active.'
+      ? ping && !ping.ok
+        ? `Cloudinary credentials present but API check failed: ${ping.reason}`
+        : 'Persistent Cloudinary image storage is active.'
       : isProd
       ? 'Cloudinary credentials are not configured on the server.'
       : 'Local development disk upload active.'

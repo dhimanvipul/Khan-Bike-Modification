@@ -1098,10 +1098,10 @@ const AdminProductsPage = () => {
                 }
                 onChange={(url) => {
                   const nextMain = url || '/images/products/image-unavailable.svg';
-                  const currentMore = (imageModalProduct.images || []).slice(1).filter((img) => img && img !== nextMain);
-                  setImageModalProduct({
-                    ...imageModalProduct,
-                    images: [nextMain, ...currentMore]
+                  setImageModalProduct((prev) => {
+                    if (!prev) return prev;
+                    const currentMore = (prev.images || []).slice(1).filter((img) => img && img !== nextMain);
+                    return { ...prev, images: [nextMain, ...currentMore] };
                   });
                 }}
                 emptyValue=""
@@ -1118,10 +1118,13 @@ const AdminProductsPage = () => {
               images={(imageModalProduct.images || []).slice(1)}
               onUploadingChange={setImageUploading}
               onChange={(nextMore) => {
-                const currentMain = imageModalProduct.images?.[0] || '/images/products/image-unavailable.svg';
-                setImageModalProduct({
-                  ...imageModalProduct,
-                  images: [currentMain, ...nextMore.filter((img) => img && img !== currentMain)]
+                setImageModalProduct((prev) => {
+                  if (!prev) return prev;
+                  const currentMain = prev.images?.[0] || '/images/products/image-unavailable.svg';
+                  return {
+                    ...prev,
+                    images: [currentMain, ...nextMore.filter((img) => img && img !== currentMain)]
+                  };
                 });
               }}
             />
@@ -1390,8 +1393,10 @@ const AdminProductsPage = () => {
                 }
                 onChange={(url) => {
                   const nextMain = url || '/images/products/image-unavailable.svg';
-                  const moreImgs = (formData.images || []).slice(1).filter((img) => img && img !== nextMain);
-                  setFormData({ ...formData, images: [nextMain, ...moreImgs] });
+                  setFormData((prev) => {
+                    const moreImgs = (prev.images || []).slice(1).filter((img) => img && img !== nextMain);
+                    return { ...prev, images: [nextMain, ...moreImgs] };
+                  });
                 }}
                 emptyValue=""
                 onUploadingChange={setImageUploading}
@@ -1406,10 +1411,12 @@ const AdminProductsPage = () => {
                 images={(formData.images || []).slice(1)}
                 onUploadingChange={setImageUploading}
                 onChange={(nextMore) => {
-                  const currentMain = formData.images?.[0] || '/images/products/image-unavailable.svg';
-                  setFormData({
-                    ...formData,
-                    images: [currentMain, ...nextMore.filter((img) => img && img !== currentMain)]
+                  setFormData((prev) => {
+                    const currentMain = prev.images?.[0] || '/images/products/image-unavailable.svg';
+                    return {
+                      ...prev,
+                      images: [currentMain, ...nextMore.filter((img) => img && img !== currentMain)]
+                    };
                   });
                 }}
               />
