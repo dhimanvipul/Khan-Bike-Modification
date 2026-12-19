@@ -13,12 +13,40 @@ const slugify = (text) => {
     .replace(/--+/g, '-');
 };
 
+const DEFAULT_SERVICE_IMAGES = {
+  denting: '/images/services/denting.jpg',
+  painting: '/images/services/painting.jpg',
+  'chassis-repair': '/images/services/chassis-repair.jpg',
+  'accidental-repair': '/images/services/accidental-repair.jpg'
+};
+
+const withResolvedServiceImage = (doc) => {
+  if (!doc) return doc;
+  const obj = typeof doc.toObject === 'function' ? doc.toObject() : { ...doc };
+  const rawImg = typeof obj.image === 'string' ? obj.image.trim() : '';
+  const needsDefault =
+    !rawImg ||
+    rawImg.includes('image-unavailable') ||
+    rawImg.includes('unsplash.com');
+
+  if (needsDefault) {
+    const key = String(obj.slug || obj.name || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-');
+    if (DEFAULT_SERVICE_IMAGES[key]) {
+      obj.image = DEFAULT_SERVICE_IMAGES[key];
+    }
+  }
+  return obj;
+};
+
 // @route   GET /api/services
 // @desc    Get active services for public site
 router.get('/', async (req, res) => {
   try {
     const services = await Service.find({ isActive: true }).sort({ createdAt: 1 });
-    res.json({ success: true, count: services.length, services });
+    res.json({ success: true, count: services.length, services: services.map(withResolvedServiceImage) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -29,7 +57,7 @@ router.get('/', async (req, res) => {
 router.get('/all', protectAdmin, async (req, res) => {
   try {
     const services = await Service.find().sort({ createdAt: -1 });
-    res.json({ success: true, count: services.length, services });
+    res.json({ success: true, count: services.length, services: services.map(withResolvedServiceImage) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -51,7 +79,7 @@ router.get('/:slugOrId', async (req, res) => {
       return res.status(404).json({ success: false, message: 'Service not found' });
     }
 
-    res.json({ success: true, service });
+    res.json({ success: true, service: withResolvedServiceImage(service) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Plus, Edit2, Trash2, X, Clock, Check } from 'lucide-react';
 import api from '../../services/api';
 import ImageUploadField from '../../components/admin/ImageUploadField';
+import { resolveServiceImage, FALLBACK_SERVICE_PLACEHOLDER } from '../../utils/serviceImageHelper';
 
 const AdminServicesPage = () => {
   const [services, setServices] = useState([]);
@@ -64,7 +65,7 @@ const AdminServicesPage = () => {
     setFormData({
       name: s.name || '',
       description: s.description || '',
-      image: s.image || '',
+      image: resolveServiceImage(s),
       price: s.price !== undefined ? s.price : 300,
       priceNote: s.priceNote || '',
       estimatedDuration: s.estimatedDuration || '1 - 2 Hours',
@@ -148,23 +149,26 @@ const AdminServicesPage = () => {
         <div className="kbm-empty-card">No services created yet.</div>
       ) : (
         <div className="kbm-list-stack">
-          {services.map((s) => (
+          {services.map((s) => {
+            const thumbSrc = resolveServiceImage(s);
+            const isFallback = thumbSrc === FALLBACK_SERVICE_PLACEHOLDER;
+            return (
             <article key={s._id} className="kbm-row-card">
               <div className="kbm-row-main" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                 <img
-                  src={s.image || '/images/products/image-unavailable.svg'}
+                  src={thumbSrc}
                   alt={s.name}
                   onError={(e) => {
                     e.currentTarget.onerror = null;
-                    e.currentTarget.src = '/images/products/image-unavailable.svg';
+                    e.currentTarget.src = FALLBACK_SERVICE_PLACEHOLDER;
                   }}
                   style={{
-                    width: '56px',
-                    height: '56px',
+                    width: '72px',
+                    height: '48px',
                     borderRadius: '8px',
-                    objectFit: 'contain',
-                    backgroundColor: '#F3F4F6',
-                    padding: '3px',
+                    objectFit: isFallback ? 'contain' : 'cover',
+                    backgroundColor: isFallback ? '#F3F4F6' : '#111418',
+                    padding: isFallback ? '3px' : 0,
                     border: '1px solid #E5E7EB',
                     flexShrink: 0
                   }}
@@ -219,7 +223,8 @@ const AdminServicesPage = () => {
                 )}
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
 

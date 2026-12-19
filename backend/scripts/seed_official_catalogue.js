@@ -1301,7 +1301,7 @@ async function seedOfficialCatalogue() {
       price: 0,
       priceNote: 'Contact us for pricing',
       estimatedDuration: '1 - 3 Hours',
-      image: 'https://images.unsplash.com/photo-1558981403-c5f9899a28bc?auto=format&fit=crop&w=800&q=80',
+      image: '/images/services/denting.jpg',
       applicableBikeModels: ['Bullet', 'Splendor', 'HF Deluxe', 'CD Deluxe', 'Platina', 'Pulsar', 'All Bikes'],
       features: [
         'Paintless dent repair techniques where applicable',
@@ -1317,7 +1317,7 @@ async function seedOfficialCatalogue() {
       price: 0,
       priceNote: 'Contact us for pricing',
       estimatedDuration: '1 - 2 Days',
-      image: 'https://images.unsplash.com/photo-1568772585407-9361f9bf3a87?auto=format&fit=crop&w=800&q=80',
+      image: '/images/services/painting.jpg',
       applicableBikeModels: ['Bullet', 'Splendor', 'HF Deluxe', 'CD Deluxe', 'Platina', 'Pulsar', 'All Bikes'],
       features: [
         'High-grade polyurethane & epoxy primers',
@@ -1333,7 +1333,7 @@ async function seedOfficialCatalogue() {
       price: 0,
       priceNote: 'Contact us for pricing',
       estimatedDuration: '2 - 4 Hours',
-      image: 'https://images.unsplash.com/photo-1609630875171-b1321377ee65?auto=format&fit=crop&w=800&q=80',
+      image: '/images/services/chassis-repair.jpg',
       applicableBikeModels: ['Bullet', 'Splendor', 'HF Deluxe', 'CD Deluxe', 'Platina', 'Pulsar', 'All Bikes'],
       features: [
         'Precision jig laser measurement',
@@ -1349,7 +1349,7 @@ async function seedOfficialCatalogue() {
       price: 0,
       priceNote: 'Contact us for pricing',
       estimatedDuration: 'Quote after workshop inspection',
-      image: 'https://images.unsplash.com/photo-1591637333184-19aa84b3e01f?auto=format&fit=crop&w=800&q=80',
+      image: '/images/services/accidental-repair.jpg',
       applicableBikeModels: ['Bullet', 'Splendor', 'HF Deluxe', 'CD Deluxe', 'Platina', 'Pulsar', 'All Bikes'],
       features: [
         'Complete insurance claim assistance & estimation',

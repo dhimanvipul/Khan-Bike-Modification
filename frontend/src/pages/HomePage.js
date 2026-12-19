@@ -19,6 +19,7 @@ import { useSite } from '../context/SiteContext';
 import ProductCard from '../components/common/ProductCard';
 import WhatsAppButton from '../components/common/WhatsAppButton';
 import { resolveGoogleMapsLinks } from '../utils/mapUtils';
+import { resolveServiceImage, FALLBACK_SERVICE_PLACEHOLDER } from '../utils/serviceImageHelper';
 
 const HomePage = () => {
   const { siteContent, whatsappNumber, whatsappDefaultMessage } = useSite();
@@ -161,7 +162,7 @@ const HomePage = () => {
       description: 'Professional metal reshaping and dent removal for fuel tanks, mud guards, and body panels.',
       priceNote: 'Free consultation',
       estimatedDuration: '1 - 3 Hours',
-      image: '/images/products/image-unavailable.svg'
+      image: '/images/services/denting.jpg'
     },
     {
       name: 'Painting',
@@ -169,7 +170,7 @@ const HomePage = () => {
       description: 'High-gloss, matte, and custom spray refinishing with scratch-resistant clear coat.',
       priceNote: 'Free consultation',
       estimatedDuration: '1 - 2 Days',
-      image: '/images/products/image-unavailable.svg'
+      image: '/images/services/painting.jpg'
     },
     {
       name: 'Chassis Repair',
@@ -177,7 +178,7 @@ const HomePage = () => {
       description: 'Precision frame alignment, swingarm truing, and high-tensile TIG/MIG welding.',
       priceNote: 'Free consultation',
       estimatedDuration: '2 - 4 Hours',
-      image: '/images/products/image-unavailable.svg'
+      image: '/images/services/chassis-repair.jpg'
     },
     {
       name: 'Accidental Repair',
@@ -185,7 +186,7 @@ const HomePage = () => {
       description: 'Full motorcycle accident rehabilitation, fork overhaul, chassis inspection, and cosmetic restoration.',
       priceNote: 'Quote after inspection',
       estimatedDuration: 'Quote after inspection',
-      image: '/images/products/image-unavailable.svg'
+      image: '/images/services/accidental-repair.jpg'
     }
   ];
 
@@ -1031,13 +1032,16 @@ const HomePage = () => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
               gap: '24px'
             }}
           >
-            {activeServices.map((service, idx) => (
+            {activeServices.map((service, idx) => {
+              const serviceImg = resolveServiceImage(service);
+              const isFallbackImg = serviceImg === FALLBACK_SERVICE_PLACEHOLDER;
+              return (
               <div
-                key={idx}
+                key={service._id || idx}
                 className="card"
                 style={{
                   padding: 0,
@@ -1052,16 +1056,31 @@ const HomePage = () => {
                 }}
               >
                 <div>
-                  <div style={{ height: '170px', overflow: 'hidden', background: '#F3F4F6' }}>
+                  <div
+                    style={{
+                      width: '100%',
+                      aspectRatio: '3 / 2',
+                      overflow: 'hidden',
+                      backgroundColor: isFallbackImg ? '#F3F4F6' : '#111418',
+                      borderBottom: '2px solid rgba(245, 166, 35, 0.35)'
+                    }}
+                  >
                     <img
-                      src={service.image || '/images/products/image-unavailable.svg'}
-                      alt={service.name}
+                      src={serviceImg}
+                      alt={`${service.name} workshop service`}
                       loading="lazy"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = '/images/products/image-unavailable.svg';
+                        e.currentTarget.src = FALLBACK_SERVICE_PLACEHOLDER;
                       }}
-                      style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#F3F4F6', padding: '8px' }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: isFallbackImg ? 'contain' : 'cover',
+                        objectPosition: 'center',
+                        display: 'block',
+                        padding: isFallbackImg ? '8px' : 0
+                      }}
                     />
                   </div>
                   <div style={{ padding: '20px 20px 10px' }}>
@@ -1111,7 +1130,8 @@ const HomePage = () => {
                   </Link>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>

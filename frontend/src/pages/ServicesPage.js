@@ -4,6 +4,7 @@ import { Clock, CheckCircle, Calendar, MessageSquare, Wrench } from 'lucide-reac
 import api from '../services/api';
 import { useSite } from '../context/SiteContext';
 import WhatsAppButton from '../components/common/WhatsAppButton';
+import { resolveServiceImage, FALLBACK_SERVICE_PLACEHOLDER } from '../utils/serviceImageHelper';
 
 // Exact 4 Official Services (Phase 10)
 const DEFAULT_SERVICES = [
@@ -14,7 +15,7 @@ const DEFAULT_SERVICES = [
     price: 0,
     priceNote: 'Contact us for pricing',
     estimatedDuration: '1 - 3 Hours',
-    image: '/images/products/image-unavailable.svg',
+    image: '/images/services/denting.jpg',
     features: [
       'Paintless dent repair techniques where applicable',
       'Fuel tank internal inspection & flush',
@@ -28,7 +29,7 @@ const DEFAULT_SERVICES = [
     price: 0,
     priceNote: 'Contact us for pricing',
     estimatedDuration: '1 - 2 Days',
-    image: '/images/products/image-unavailable.svg',
+    image: '/images/services/painting.jpg',
     features: [
       'High-grade polyurethane & epoxy primers',
       'Exact factory color code formulation',
@@ -42,7 +43,7 @@ const DEFAULT_SERVICES = [
     price: 0,
     priceNote: 'Contact us for pricing',
     estimatedDuration: '2 - 4 Hours',
-    image: '/images/products/image-unavailable.svg',
+    image: '/images/services/chassis-repair.jpg',
     features: [
       'Precision jig laser measurement',
       'High-tensile structural weld reinforcements',
@@ -56,7 +57,7 @@ const DEFAULT_SERVICES = [
     price: 0,
     priceNote: 'Contact us for pricing',
     estimatedDuration: 'Quote after inspection',
-    image: '/images/products/image-unavailable.svg',
+    image: '/images/services/accidental-repair.jpg',
     features: [
       'Complete insurance claim assistance & estimation',
       'Full chassis, electrical, and steering inspection',
@@ -114,7 +115,7 @@ const ServicesPage = () => {
             <div className="pulse-orange" style={{ width: '40px', height: '40px', border: '3px solid #E87524', borderTopColor: 'transparent', borderRadius: '50%' }} />
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '30px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '30px' }}>
             {displayServices.map((service, index) => {
               // Context-aware WhatsApp message for services (Phase 14)
               const serviceWhatsAppUrl = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
@@ -122,6 +123,8 @@ const ServicesPage = () => {
               )}`;
 
               const hasCustomPrice = service.price && service.price > 0;
+              const serviceImg = resolveServiceImage(service);
+              const isFallbackImg = serviceImg === FALLBACK_SERVICE_PLACEHOLDER;
 
               return (
                 <div
@@ -139,16 +142,33 @@ const ServicesPage = () => {
                     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.03)'
                   }}
                 >
-                  {/* Service Image */}
-                  <div style={{ height: '220px', position: 'relative', overflow: 'hidden', backgroundColor: '#F3F4F6' }}>
+                  {/* Service Image (Consistent 3:2 Workshop Frame) */}
+                  <div
+                    style={{
+                      width: '100%',
+                      aspectRatio: '3 / 2',
+                      position: 'relative',
+                      overflow: 'hidden',
+                      backgroundColor: isFallbackImg ? '#F3F4F6' : '#111418',
+                      borderBottom: '2px solid rgba(245, 166, 35, 0.35)'
+                    }}
+                  >
                     <img
-                      src={service.image || '/images/products/image-unavailable.svg'}
-                      alt={service.name}
+                      src={serviceImg}
+                      alt={`${service.name} workshop service`}
+                      loading="lazy"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = '/images/products/image-unavailable.svg';
+                        e.currentTarget.src = FALLBACK_SERVICE_PLACEHOLDER;
                       }}
-                      style={{ width: '100%', height: '100%', objectFit: 'contain', backgroundColor: '#F3F4F6', padding: '12px' }}
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: isFallbackImg ? 'contain' : 'cover',
+                        objectPosition: 'center',
+                        display: 'block',
+                        padding: isFallbackImg ? '12px' : 0
+                      }}
                     />
                     <div style={{ position: 'absolute', top: '14px', right: '14px' }}>
                       <span
